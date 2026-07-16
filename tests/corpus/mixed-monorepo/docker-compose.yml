@@ -1,0 +1,6 @@
+version: '3'
+services:
+  api:
+    build: packages/python-api
+  web:
+    build: packages/web

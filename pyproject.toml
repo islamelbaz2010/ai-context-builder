@@ -1,0 +1,81 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-context-builder"
+version = "2.2.0"
+description = "Automatically generate AI-ready context from software projects"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+keywords = ["ai", "context", "llm", "code-analysis", "cli", "developer-tools"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "click>=8.1",
+    "rich>=13.7",
+    "pyyaml>=6.0",
+    "gitpython>=3.1",
+    "pathspec>=0.11",
+    "chardet>=5.2",
+    "jsonschema>=4.17",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "pytest-mock>=3.12",
+    "black>=23.0",
+    "ruff>=0.1",
+    "mypy>=1.5",
+    "types-PyYAML>=6.0",
+]
+
+[project.scripts]
+prepare-ai-context = "ai_context_builder.cli:main"
+eunoia = "ai_context_builder.cli:eunoia_group"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ai_context_builder = ["py.typed"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+extend-exclude = "tests/(corpus|golden_outputs|benchmark_results)"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["tests/corpus", "tests/golden_outputs", "tests/benchmark_results"]
+select = ["E", "W", "F", "I", "B", "C4", "UP"]
+ignore = ["B008", "E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+warn_return_any = true
+warn_unused_configs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["tests/corpus", "tests/golden_outputs", "tests/benchmark_results"]
+addopts = "-v --tb=short"
+filterwarnings = [
+    # Ignore external library deprecation warnings
+    "ignore::DeprecationWarning:pytest_asyncio",
+    "ignore::DeprecationWarning:pathspec",
+]

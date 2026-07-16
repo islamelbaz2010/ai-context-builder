@@ -1,0 +1,153 @@
+{
+  "schema_version": "2.2",
+  "name": "eunoia-ai-os-app",
+  "root_path": "/Users/ahmed/Documents/Projects/02-Eunoia-AI-OS/eunoia-ai-os-app",
+  "scanned_at": "2026-07-16T00:02:28.836761+00:00",
+  "scan_duration_seconds": 0.508,
+  "statistics": {
+    "file_count": 22,
+    "total_size_bytes": 285195,
+    "total_size_kb": 278.51,
+    "total_dependencies": 11
+  },
+  "tech_stack": {
+    "primary_language": "TypeScript",
+    "languages": [
+      "TypeScript",
+      "CSS"
+    ],
+    "language_file_counts": {
+      "TypeScript": 6,
+      "CSS": 1
+    },
+    "frameworks": [
+      "Next.js",
+      "React"
+    ],
+    "package_managers": [
+      "npm"
+    ],
+    "testing_frameworks": [],
+    "ci_cd": [],
+    "containerization": [],
+    "cloud_providers": [],
+    "databases": []
+  },
+  "git": {
+    "is_git_repo": true,
+    "current_branch": "main",
+    "remote_url": "https://github.com/islamelbaz2010/eunoia-ai-os-platform.git",
+    "last_commit_hash": "f6ab6371",
+    "last_commit_message": "Initial commit from Create Next App",
+    "last_commit_date": "2026-06-23T07:26:41+00:00",
+    "total_commits": 1,
+    "contributors": [
+      "islamelbaz2010"
+    ],
+    "tags": [
+      "sprint1-production"
+    ],
+    "is_dirty": true
+  },
+  "documentation": {
+    "has_readme": true,
+    "readme_file": "README.md",
+    "has_changelog": false,
+    "has_contributing": false,
+    "has_license": false,
+    "architecture_doc_count": 0,
+    "api_doc_count": 0,
+    "other_doc_count": 0,
+    "knowledge_doc_count": 1,
+    "knowledge_categories": [
+      "readme"
+    ]
+  },
+  "knowledge": {
+    "has_mission": false,
+    "has_vision": false,
+    "has_architecture": false,
+    "has_roadmap": false,
+    "has_decisions": false,
+    "decision_count": 0,
+    "domain_concept_count": 2,
+    "confidence": "Medium"
+  },
+  "dependencies": [
+    {
+      "source_file": "package.json",
+      "package_manager": "npm",
+      "production_count": 3,
+      "dev_count": 8,
+      "production": [
+        {
+          "name": "next",
+          "version": "16.2.9"
+        },
+        {
+          "name": "react",
+          "version": "19.2.4"
+        },
+        {
+          "name": "react-dom",
+          "version": "19.2.4"
+        }
+      ],
+      "development": [
+        {
+          "name": "@tailwindcss/postcss",
+          "version": "^4"
+        },
+        {
+          "name": "@types/node",
+          "version": "^20"
+        },
+        {
+          "name": "@types/react",
+          "version": "^19"
+        },
+        {
+          "name": "@types/react-dom",
+          "version": "^19"
+        },
+        {
+          "name": "eslint",
+          "version": "^9"
+        },
+        {
+          "name": "eslint-config-next",
+          "version": "16.2.9"
+        },
+        {
+          "name": "tailwindcss",
+          "version": "^4"
+        },
+        {
+          "name": "typescript",
+          "version": "^5"
+        }
+      ]
+    }
+  ],
+  "important_files": [
+    {
+      "path": "next.config.ts",
+      "size_bytes": 133,
+      "lines": 8,
+      "is_binary": false
+    },
+    {
+      "path": "package.json",
+      "size_bytes": 538,
+      "lines": 27,
+      "is_binary": false
+    },
+    {
+      "path": "tsconfig.json",
+      "size_bytes": 670,
+      "lines": 35,
+      "is_binary": false
+    }
+  ],
+  "errors": []
+}
