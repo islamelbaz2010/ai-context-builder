@@ -108,8 +108,11 @@ class ProjectBriefGenerator:
                 "Add a README 'What it does' or business overview section."
             )
 
-        text = content.replace("\n", " ")[:500]
-        return f"## What it does\n\n{confidence_symbol} {text} — source: {source} ({self._last_activity(project)})"
+        bullets = self._to_bullets(content, max_bullets=5, max_chars=90)
+        lines = ["## What it does", ""] + [f"{confidence_symbol} {b}" for b in bullets]
+        if source:
+            lines.append(f"\n— source: {source} ({self._last_activity(project)})")
+        return "\n".join(lines)
 
     def _how_it_works(self, project: Project) -> str:
         kc = project.knowledge_context
@@ -128,18 +131,21 @@ class ProjectBriefGenerator:
                 "Add ARCHITECTURE.md or an architecture section to the README."
             )
         text = self._clean_architecture_text(text)
-        confidence = "🟢" if kc.architecture_overview else "🟡"
-        return (
-            f"## How it works\n\n{confidence} {text} — source: architecture docs / SOURCE_INDEX.md"
-        )
+        # Architecture overviews are doc-derived unless they can be verified against code.
+        confidence = "🟡"
+        bullets = self._to_bullets(text, max_bullets=5, max_chars=100)
+        lines = ["## How it works", ""] + [f"{confidence} {b}" for b in bullets]
+        lines.append("\n— source: architecture docs / SOURCE_INDEX.md")
+        return "\n".join(lines)
 
     def _ground_truth(self, project: Project) -> str:
         ts = project.tech_stack
         parts = ["## Ground Truth", ""]
-        if ts.primary_language:
-            parts.append(f"- **Primary language:** {ts.primary_language.value}")
-        if ts.languages:
-            parts.append(f"- **Languages:** {', '.join(lang.value for lang in ts.languages)}")
+        if project.repo_type != RepoType.DOC_CORPUS:
+            if ts.primary_language:
+                parts.append(f"- **Primary language:** {ts.primary_language.value}")
+            if ts.languages:
+                parts.append(f"- **Languages:** {', '.join(lang.value for lang in ts.languages)}")
         if ts.frameworks:
             parts.append(f"- **Frameworks:** {', '.join(f.value for f in ts.frameworks)}")
         if ts.package_managers:
@@ -182,9 +188,16 @@ class ProjectBriefGenerator:
             for p in kc.next_priorities[:5]:
                 lines.append(f"  - {p}")
         if kc.known_risks:
-            lines.append("- **Known risks:**")
-            for r in kc.known_risks[:5]:
-                lines.append(f"  - {r}")
+            # Filter out scale/rubric lines that are not actual risks.
+            risks = [
+                r
+                for r in kc.known_risks
+                if not r.lower().startswith(("likelihood", "1:", "2:", "3:", "4:", "5:"))
+            ][:5]
+            if risks:
+                lines.append("- **Known risks:**")
+                for r in risks:
+                    lines.append(f"  - {r}")
         return "\n".join(lines)
 
     def _known_gaps(self, project: Project) -> str:
@@ -248,6 +261,25 @@ class ProjectBriefGenerator:
         if content_norm.startswith(mission_norm):
             return len(content_norm) - len(mission_norm) < 50
         return False
+
+    def _to_bullets(self, text: str, max_bullets: int, max_chars: int) -> list[str]:
+        """Convert a paragraph into at most *max_bullets* concise bullets."""
+        bullets: list[str] = []
+        for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+            # Remove markdown links and bold wrappers.
+            sentence = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", sentence)
+            sentence = re.sub(r"\*\*(.*?)\*\*", r"\1", sentence)
+            sentence = " ".join(sentence.split())
+            if len(sentence) > max_chars:
+                sentence = sentence[:max_chars].rsplit(" ", 1)[0] + "…"
+            if sentence and sentence not in bullets:
+                bullets.append(sentence)
+            if len(bullets) >= max_bullets:
+                break
+        return bullets
 
     def _clean_architecture_text(self, text: str) -> str:
         """Collapse whitespace and remove navigation/read-me references from architecture summary."""
