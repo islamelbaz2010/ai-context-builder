@@ -1,4 +1,0 @@
-# Ignore any generated AI_READY/CLAUDE_PROJECT_READY inside corpus fixtures
-AI_READY/
-CLAUDE_PROJECT_READY/
-*.zip

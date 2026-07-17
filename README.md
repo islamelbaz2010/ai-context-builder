@@ -111,20 +111,78 @@ src/ai_context_builder/
     └── generators/   one module per output file
 ```
 
-## Docs
+## Documentation
 
-- [Canonical Document Registry](docs/CANONICAL_DOCUMENT_REGISTRY.md)
 - [Architecture](docs/architecture/EUNOIA_CANON_SPEC.md)
 - [Installation](docs/guides/installation.md)
 - [Usage](docs/guides/usage.md)
 - [Configuration](docs/guides/configuration.md)
-- [Project Reports](docs/project/CHANGELOG.md)
-- [Quality & Audits](docs/quality/audits/AI_CONTEXT_BUILDER_AUDIT.md)
-- [Reports](docs/reports/integration/MIGRATION_REPORT.md)
-- [FABLE Work Package](FABLE_WORK_PACKAGE/00_READ_FIRST.md)
-- [Documentation Changelog](docs/DOCUMENTATION_CHANGELOG.md)
-- [Health Report](docs/REPOSITORY_HEALTH_REPORT.md)
-- [Document Duplicates](docs/DOCUMENT_DUPLICATES.md)
+- [Canonical Document Registry](docs/CANONICAL_DOCUMENT_REGISTRY.md)
+- [CHANGELOG](CHANGELOG.md)
+
+## Generate AI Package
+
+```bash
+# Discover all projects in a directory and emit AI-ready packages
+prepare-ai-context ~/Documents/Projects --output ./AI_READY
+
+# Use more workers for large workspaces
+prepare-ai-context ~/Documents/Projects --output ./AI_READY --workers 8
+
+# Dry run (discover only, no files written)
+prepare-ai-context ~/Documents/Projects --dry-run
+```
+
+Output is written to `./AI_READY/<project-name>/` and includes:
+
+- `PROJECT_BRIEF.md`
+- `SYSTEM_MAP.md`
+- `SOURCE_INDEX.md`
+- `DECISIONS.md` (when governance docs are present)
+- `MANIFEST.json`
+
+## Example Output
+
+```bash
+$ prepare-ai-context ~/Documents/Projects --output ./AI_READY
+Discovered 3 projects
+Wrote AI_READY/StayOS/SYSTEM_MAP.md
+Wrote AI_READY/StayOS/SOURCE_INDEX.md
+Wrote AI_READY/StayOS/PROJECT_BRIEF.md
+Wrote AI_READY/StayOS/MANIFEST.json
+Wrote AI_READY/eunoia-ai-os-platform/SYSTEM_MAP.md
+...
+Wrote AI_READY/COMPANY_INDEX.md
+Done
+```
+
+## Requirements
+
+- Python 3.11+
+- `git` (for repository metadata extraction)
+- A writable output directory
+
+## Limitations
+
+- Code analysis is heuristic-based; deep semantic parsing is not performed.
+- Very large repositories are truncated to configured token budgets.
+- Secret and credential detection relies on existing ignore patterns; always review generated packages before sharing.
+- Container, PyPI, and Homebrew distribution automation are not included in this release.
+
+## Contributing
+
+Contributions are welcome. Please open issues or pull requests with:
+
+1. A clear description of the change.
+2. Tests or updated test fixtures.
+3. Passing `pytest`, `ruff`, `black`, and `mypy`.
+
+## Roadmap
+
+- Strengthen language-specific model extraction.
+- Add plugin registry and community detectors.
+- Improve secret-scanning and confidence scoring.
+- Distribution packaging (Docker, PyPI).
 
 ## License
 

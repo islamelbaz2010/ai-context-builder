@@ -43,6 +43,9 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
+# Local IDE / assistant settings
+.claude/
+
 # Project outputs
 AI_READY/
 CLAUDE_PROJECT_READY/
