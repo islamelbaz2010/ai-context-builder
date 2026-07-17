@@ -9,6 +9,24 @@ from ...config.settings import ScanConfig
 from ...domain.entities import KnowledgeDocument, Project
 from .package_utils import budget_for, is_prohibited_dir, is_prohibited_file, token_count
 
+# Directories that must never appear in the SOURCE_INDEX.md annotated tree or document index.
+_SOURCE_INDEX_SKIP_DIRS = frozenset(
+    {
+        ".github",
+        ".gitlab",
+        "archive",
+        "tmp",
+        "temp",
+        "backup",
+        "backups",
+        "generated",
+        "build",
+        "cache",
+        "dist",
+        "coverage",
+    }
+)
+
 
 class SourceIndexGenerator:
     """Emit SOURCE_INDEX.md per AI_PACKAGE_EXECUTION_SPEC.md # FILE 2."""
@@ -74,48 +92,55 @@ class SourceIndexGenerator:
             e
             for e in entries
             if e.is_dir()
+            and e.name.lower() not in _SOURCE_INDEX_SKIP_DIRS
             and not is_prohibited_dir(e.name, self._config)
             and not is_prohibited_file(e.relative_to(root))
         ]
 
         for entry in dirs:
             rel = entry.relative_to(root)
-            annotation = self._directory_annotation(entry, root)
+            annotation = self._directory_annotation(entry.name)
             lines.append(f"{prefix}└── `{rel}/` — {annotation}")
             self._walk_tree(entry, root, prefix + "    ", lines, depth + 1)
 
-    def _directory_annotation(self, path: Path, root: Path) -> str:
-        # Prefer first sentence of a local README for docs directories
-        readme_candidates = sorted(path.glob("README*"), key=lambda p: p.name.lower())
-        if readme_candidates:
-            try:
-                text = readme_candidates[0].read_text(encoding="utf-8", errors="ignore")
-                first = text.strip().split(".")[0]
-                if first:
-                    return first.strip().replace("\n", " ")[:120]
-            except OSError:
-                pass
-
-        name = path.name.lower()
-        if "src" in name or name in ("src", "source", "lib", "app", "server", "api"):
-            return "source code and implementation"
-        if name in ("tests", "test", "spec", "specs"):
+    def _directory_annotation(self, name: str) -> str:
+        """Return a short functional annotation for a directory by name."""
+        name = name.lower()
+        if name in ("src", "source"):
+            return "main source code"
+        if name in ("app", "apps"):
+            return "application / UI layer"
+        if name in ("server", "api"):
+            return "API / route handlers"
+        if name in ("lib", "libs", "utils", "core", "shared", "common"):
+            return "shared library / core utilities"
+        if name in ("services", "service"):
+            return "service / business logic"
+        if name in ("models", "model", "db", "database", "schemas", "prisma"):
+            return "data models and schema definitions"
+        if name in ("routes", "routers", "controllers", "handlers"):
+            return "route / controller layer"
+        if name in ("tests", "test", "spec", "specs", "__tests__"):
             return "test suite"
         if name in ("docs", "doc", "documentation"):
             return "documentation and guides"
         if name in ("scripts", "bin"):
             return "scripts and executables"
-        if name in (".github", ".gitlab"):
-            return "CI/CD and repository automation"
         if name in ("public", "assets", "static"):
             return "static assets"
-        if "config" in name or name in ("config", "configs", "settings"):
+        if name in ("infra", "infrastructure", "terraform", "docker", "k8s", "kubernetes"):
+            return "infrastructure / deployment"
+        if name in ("config", "configs", "configuration", "settings"):
             return "configuration"
         return "project directory"
 
     def _document_index(self, project: Project, budget: int) -> list[str]:
         lines = ["## Document Index", ""]
-        docs = project.documentation.knowledge_docs
+        docs = [
+            d
+            for d in project.documentation.knowledge_docs
+            if not any(part.lower() in _SOURCE_INDEX_SKIP_DIRS for part in d.relative_path.parts)
+        ]
         if not docs:
             lines.append("_No knowledge documents detected._")
             return lines
@@ -221,10 +246,8 @@ class SourceIndexGenerator:
         find("api", "For API surface")
         find("glossary", "For terminology")
 
-        has_readme_doc = any(
-            d.category.value == "readme" for d in project.documentation.knowledge_docs
-        )
-        if project.documentation.readme_path and not has_readme_doc:
+        has_readme_pointer = any("orientation" in p.lower() for p in pointers)
+        if project.documentation.readme_path and not has_readme_pointer:
             pointers.append(f"- For orientation: `{project.documentation.readme_path.name}`")
 
         if not pointers:
