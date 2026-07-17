@@ -1,4 +1,4 @@
-<!-- tokens: 3980 / budget 4000 -->
+<!-- tokens: 3999 / budget 4000 -->
 
 # Source Index — eunoia-ai-os-platform
 
@@ -184,7 +184,12 @@
 | `docs/runbooks/storage-down.md` | playbook | — | **Trigger**: `health_provider_up{provider="storage"} == 0` | canonical (by recency; no declared status) |
 | `knowledge/packs/demo-enterprise-v1/hotels/playbooks/README.md` | playbook | — | **Pack**: Demo Enterprise Pack v1 (`demo-enterprise-v1`) **Industry**: Hotels (` | canonical (by recency; no declared status) |
 | `docs/00_PROJECT_MASTER_CONTEXT.md` | other | — | > The single reference document for anyone joining this project cold. | canonical (by recency; no declared status) |
-| `docs/01_EXECUTIVE_SUMMARY.md` | other | — | Eunoia AI OS is a multi-tenant SaaS platform that gives hospitality businesses i | canonical (by recency; no declared status) |
-| _108 additional document(s) omitted to stay within token budget_ | | | | |
+| _109 additional document(s) omitted to stay within token budget_ | | | | |
+| _72 earlier/historical draft(s) at `01-executive-summary`, `bug-report`, `investor-readiness`, `readme_` | | | | historical |
+| _57 template shell / empty document(s) excluded_ | | | | excluded |
+
+## Retrieval Pointers
+
+- For orientation: `README.md`
 
 _…content truncated at token budget 4000_

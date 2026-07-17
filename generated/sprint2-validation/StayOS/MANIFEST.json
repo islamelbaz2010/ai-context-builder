@@ -6,8 +6,8 @@
   "repo_type": "product_service",
   "repo_type_evidence": "Source files and/or dependency manifests present",
   "size_profile": "medium",
-  "scanned_at": "2026-07-17T04:35:34.622876+00:00",
-  "scan_duration_seconds": 0.43,
+  "scanned_at": "2026-07-17T04:38:13.966655+00:00",
+  "scan_duration_seconds": 0.494,
   "input_checksum": "2d4a12ef052db897622f95dff8f34c12",
   "token_measurement": "characters / 4 (rounded up)",
   "statistics": {
@@ -344,7 +344,7 @@
     },
     {
       "path": "SOURCE_INDEX.md",
-      "tokens": 2513,
+      "tokens": 2487,
       "budget": 2500
     },
     {
@@ -360,6 +360,6 @@
   ],
   "errors": [],
   "trust_domain": "public",
-  "supersedes": ".archive/StayOS/v3",
-  "superseded_at": "2026-07-17T04:35:35.097239+00:00"
+  "supersedes": ".archive/StayOS/v4",
+  "superseded_at": "2026-07-17T04:38:14.518556+00:00"
 }

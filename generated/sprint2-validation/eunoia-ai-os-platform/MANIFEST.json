@@ -6,8 +6,8 @@
   "repo_type": "product_service",
   "repo_type_evidence": "Source files and/or dependency manifests present",
   "size_profile": "large",
-  "scanned_at": "2026-07-17T04:33:45.936980+00:00",
-  "scan_duration_seconds": 1.227,
+  "scanned_at": "2026-07-17T04:38:16.376871+00:00",
+  "scan_duration_seconds": 0.891,
   "input_checksum": "ef0eb62f8f08a8a6cb461a23e0b8ee77",
   "token_measurement": "characters / 4 (rounded up)",
   "statistics": {
@@ -237,7 +237,7 @@
     },
     {
       "path": "SOURCE_INDEX.md",
-      "tokens": 3989,
+      "tokens": 4008,
       "budget": 4000
     },
     {
@@ -253,6 +253,6 @@
   ],
   "errors": [],
   "trust_domain": "public",
-  "supersedes": ".archive/eunoia-ai-os-platform/v1",
-  "superseded_at": "2026-07-17T04:33:47.322876+00:00"
+  "supersedes": ".archive/eunoia-ai-os-platform/v2",
+  "superseded_at": "2026-07-17T04:38:17.396471+00:00"
 }

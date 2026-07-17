@@ -32,10 +32,13 @@ class SourceIndexGenerator:
     def _build_body(self, project: Project, budget: int) -> str:
         tree_lines = self._annotated_tree(project)
         pointer_lines = self._retrieval_pointers(project)
-        # Reserve budget for the tree, pointers, and a small document index header.
-        overhead_text = "\n".join(tree_lines + [""] + pointer_lines)
+        # Reserve budget for the tree, pointers, title, and token header.
+        title_text = f"# Source Index — {project.name}\n\n"
+        header_text = f"<!-- tokens: {token_count('')} / budget {budget} -->\n\n"
+        overhead_text = title_text + header_text + "\n".join(tree_lines + [""] + pointer_lines)
         overhead_tokens = token_count(overhead_text)
-        doc_budget = max(500, budget - overhead_tokens)
+        # Leave a small safety margin for markdown/join overhead.
+        doc_budget = max(200, budget - overhead_tokens - 30)
 
         lines: list[str] = []
         lines.extend(tree_lines)

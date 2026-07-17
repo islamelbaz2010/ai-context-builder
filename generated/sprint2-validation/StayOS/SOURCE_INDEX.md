@@ -1,4 +1,4 @@
-<!-- tokens: 2503 / budget 2500 -->
+<!-- tokens: 2477 / budget 2500 -->
 
 # Source Index — StayOS
 
@@ -103,12 +103,12 @@
 | `docs/phase--1/risks/07_BUSINESS_RISKS.md` | risk | 2026-07-13 | STAYOS — 07: BUSINESS RISKS (100) **Classification:** CONFIDENTIAL **Date:** 202 | historical |
 | `docs/phase--1/risks/08_TECHNICAL_RISKS.md` | risk | 2026-07-13 | STAYOS — 08: TECHNICAL RISKS (100) **Classification:** CONFIDENTIAL **Date:** 20 | historical |
 | `docs/phase--1/risks/09_LEGAL_RISKS.md` | risk | 2026-07-13 | STAYOS — 09: LEGAL RISKS (100) **Classification:** CONFIDENTIAL **Date:** 2026-0 | historical |
-| `docs/phase--1/risks/10_MARKETPLACE_RISKS.md` | risk | 2026-07-13 | STAYOS — 10: MARKETPLACE RISKS (100) **Classification:** CONFIDENTIAL **Date:**  | canonical (by recency; no declared status) |
-| _49 additional document(s) omitted to stay within token budget_ | | | | |
+| _50 additional document(s) omitted to stay within token budget_ | | | | |
 | _1 earlier/historical draft(s) at `readme_` | | | | historical |
 
 ## Retrieval Pointers
 
 - For orientation: `README.md`
-
-_…content truncated at token budget 2500_
+- For architecture / system design: `ARCHITECTURE.md`
+- For roadmap / priorities: `ROADMAP.md`
+- For decisions / ADRs: `DECISION_LOG.md`
