@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ...domain.entities import ConfidenceLevel, DocumentCategory, KnowledgeDocument, Project
+from ...domain.entities import DocumentCategory, KnowledgeDocument, Project
 
 _CATEGORY_LABELS: dict[DocumentCategory, str] = {
     DocumentCategory.VISION: "Vision / Mission",
@@ -130,8 +130,7 @@ class TopKnowledgeSourcesGenerator:
             lines.append("")
         else:
             lines.append(
-                "> All critical knowledge categories are documented. "
-                "Confidence: **High**\n"
+                "> All critical knowledge categories are documented. " "Confidence: **High**\n"
             )
 
         return lines

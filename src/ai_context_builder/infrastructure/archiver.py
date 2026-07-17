@@ -32,8 +32,6 @@ class Archiver:
         logger.debug("Created %s (%.1f KB)", output_path, size_kb)
         return output_path
 
-    def create_multi_project_zip(
-        self, ai_ready_dir: Path, output_path: Path
-    ) -> Path:
+    def create_multi_project_zip(self, ai_ready_dir: Path, output_path: Path) -> Path:
         """Create a single mega-zip of the entire AI_READY directory."""
         return self.create_zip(ai_ready_dir, output_path)

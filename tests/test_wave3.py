@@ -7,31 +7,23 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-import pytest
-
 from ai_context_builder.domain.entities import (
     ConfidenceLevel,
     DecisionRecord,
     Documentation,
     DomainConcept,
-    Evidence,
     FileInfo,
     KnowledgeContext,
     KnowledgeDocument,
     Project,
 )
-from ai_context_builder.domain.references import Pointer
-
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
 
 
-def _make_kdoc(
-    tmp_path: Path, filename: str, content: str, category: Any
-) -> KnowledgeDocument:
-    from ai_context_builder.domain.entities import DocumentCategory
+def _make_kdoc(tmp_path: Path, filename: str, content: str, category: Any) -> KnowledgeDocument:
     p = tmp_path / filename
     p.write_text(content, encoding="utf-8")
     return KnowledgeDocument(
@@ -56,30 +48,29 @@ def _make_project_with_docs(tmp_path: Path, *kdocs: KnowledgeDocument) -> Projec
 class TestRegistryIdentity:
     def test_derive_repo_short_name_from_https_url(self) -> None:
         from ai_context_builder.application.scanner import _derive_repo_short_name
-        name = _derive_repo_short_name(
-            "https://github.com/owner/my-repo.git", "fallback"
-        )
+
+        name = _derive_repo_short_name("https://github.com/owner/my-repo.git", "fallback")
         assert name == "MY-REPO"
 
     def test_derive_repo_short_name_from_ssh_url(self) -> None:
         from ai_context_builder.application.scanner import _derive_repo_short_name
-        name = _derive_repo_short_name(
-            "git@github.com:owner/another-repo.git", "fallback"
-        )
+
+        name = _derive_repo_short_name("git@github.com:owner/another-repo.git", "fallback")
         assert name == "ANOTHER-REPO"
 
     def test_derive_repo_short_name_no_url_uses_project_name(self) -> None:
         from ai_context_builder.application.scanner import _derive_repo_short_name
+
         name = _derive_repo_short_name(None, "my-project")
         assert name == "MY-PROJECT"
 
     def test_project_registry_id_set_after_scan(self, tmp_path: Path) -> None:
+        from ai_context_builder.application.detectors.doc_detector import DocumentationDetector
+        from ai_context_builder.application.detectors.language_detector import LanguageDetector
         from ai_context_builder.application.scanner import ProjectScanner
         from ai_context_builder.config.settings import Settings
         from ai_context_builder.infrastructure.filesystem import FileSystemReader
         from ai_context_builder.infrastructure.git_reader import GitReader
-        from ai_context_builder.application.detectors.language_detector import LanguageDetector
-        from ai_context_builder.application.detectors.doc_detector import DocumentationDetector
 
         settings = Settings()
         scanner = ProjectScanner(
@@ -94,6 +85,8 @@ class TestRegistryIdentity:
         assert "REG-REPO-" in project.registry_id
 
     def test_project_registry_id_with_registry_svc(self, tmp_path: Path) -> None:
+        from ai_context_builder.application.detectors.doc_detector import DocumentationDetector
+        from ai_context_builder.application.detectors.language_detector import LanguageDetector
         from ai_context_builder.application.scanner import ProjectScanner
         from ai_context_builder.application.services.registry_service import RegistryService
         from ai_context_builder.config.settings import Settings
@@ -101,8 +94,6 @@ class TestRegistryIdentity:
         from ai_context_builder.infrastructure.core_store import CoreRecordStore
         from ai_context_builder.infrastructure.filesystem import FileSystemReader
         from ai_context_builder.infrastructure.git_reader import GitReader
-        from ai_context_builder.application.detectors.language_detector import LanguageDetector
-        from ai_context_builder.application.detectors.doc_detector import DocumentationDetector
 
         store = CoreRecordStore(tmp_path)
         allocator = IdentityAllocator(today=date(2026, 7, 16))
@@ -128,6 +119,7 @@ class TestRegistryIdentity:
 
     def test_derive_short_name_special_chars_replaced(self) -> None:
         from ai_context_builder.application.scanner import _derive_repo_short_name
+
         name = _derive_repo_short_name(None, "my project 2.0")
         assert " " not in name
         assert "." not in name
@@ -287,18 +279,22 @@ Improved latency.
 class TestHybridAdrExtractor:
     def test_detect_nygard_format(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _detect_adr_format
+
         assert _detect_adr_format(_NYGARD_ADR) == "nygard"
 
     def test_detect_madr_format(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _detect_adr_format
+
         assert _detect_adr_format(_MADR_ADR) == "madr"
 
     def test_detect_lightweight_format(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _detect_adr_format
+
         assert _detect_adr_format(_LIGHTWEIGHT_ADR) == "lightweight"
 
     def test_nygard_adr_parsed(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _parse_adr
+
         rec = _parse_adr(_NYGARD_ADR, "adr/001.md")
         assert rec is not None
         assert "PostgreSQL" in rec.title
@@ -307,6 +303,7 @@ class TestHybridAdrExtractor:
 
     def test_madr_adr_parsed(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _parse_adr
+
         rec = _parse_adr(_MADR_ADR, "adr/use-pg.md")
         assert rec is not None
         assert "PostgreSQL" in rec.title or "PostgreSQL" in rec.decision
@@ -315,24 +312,28 @@ class TestHybridAdrExtractor:
 
     def test_madr_date_extracted(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _parse_adr
+
         rec = _parse_adr(_MADR_ADR, "adr/use-pg.md")
         assert rec is not None
         assert rec.date == "2026-07-10"
 
     def test_lightweight_adr_title_strips_number(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _parse_adr
+
         rec = _parse_adr(_LIGHTWEIGHT_ADR, "adr/0003-redis.md")
         assert rec is not None
         assert rec.title == "Use Redis for caching"
 
     def test_lightweight_adr_date_extracted(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _parse_adr
+
         rec = _parse_adr(_LIGHTWEIGHT_ADR, "adr/0003-redis.md")
         assert rec is not None
         assert rec.date == "2026-07-01"
 
     def test_source_span_set(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _parse_adr
+
         rec = _parse_adr(_NYGARD_ADR, "adr/001.md")
         assert rec is not None
         assert rec.source_span is not None
@@ -350,6 +351,7 @@ class TestHybridAdrExtractor:
 
     def test_madr_alternatives_parsed(self) -> None:
         from ai_context_builder.application.knowledge.extractor import _parse_adr
+
         rec = _parse_adr(_MADR_ADR, "adr.md")
         assert rec is not None
         assert len(rec.alternatives) > 0
@@ -366,7 +368,8 @@ class TestMultiSourceMissionVision:
         from ai_context_builder.domain.entities import DocumentCategory
 
         kdoc = _make_kdoc(
-            tmp_path, "vision.md",
+            tmp_path,
+            "vision.md",
             "# Mission\n\nWe build great software.\n",
             DocumentCategory.VISION,
         )
@@ -380,7 +383,8 @@ class TestMultiSourceMissionVision:
         from ai_context_builder.domain.entities import DocumentCategory
 
         kdoc = _make_kdoc(
-            tmp_path, "vision.md",
+            tmp_path,
+            "vision.md",
             "# Vision\n\nWe aim to lead the market.\n",
             DocumentCategory.VISION,
         )
@@ -493,6 +497,7 @@ class TestMultiSourceMissionVision:
         from ai_context_builder.application.knowledge.extractor import (
             _extract_pyproject_description,
         )
+
         toml_content = '[project]\nname = "x"\ndescription = "A tool for things"\n'
         result = _extract_pyproject_description(toml_content)
         assert result == "A tool for things"
@@ -501,6 +506,7 @@ class TestMultiSourceMissionVision:
         from ai_context_builder.application.knowledge.extractor import (
             _extract_package_json_description,
         )
+
         content = json.dumps({"description": "An excellent platform"})
         result = _extract_package_json_description(content)
         assert result == "An excellent platform"
@@ -526,12 +532,16 @@ class TestEntityCanonicalization:
         kc = KnowledgeContext(
             domain_concepts=[
                 DomainConcept(
-                    name="Trust Domain", kind="concept",
-                    description="Controls data visibility", confidence=ConfidenceLevel.HIGH,
+                    name="Trust Domain",
+                    kind="concept",
+                    description="Controls data visibility",
+                    confidence=ConfidenceLevel.HIGH,
                 ),
                 DomainConcept(
-                    name="trust domain", kind="concept",
-                    description="A domain controlling visibility", confidence=ConfidenceLevel.MEDIUM,
+                    name="trust domain",
+                    kind="concept",
+                    description="A domain controlling visibility",
+                    confidence=ConfidenceLevel.MEDIUM,
                 ),
             ]
         )
@@ -546,12 +556,16 @@ class TestEntityCanonicalization:
         kc = KnowledgeContext(
             domain_concepts=[
                 DomainConcept(
-                    name="Record Store", kind="entity",
-                    description="Stores records", confidence=ConfidenceLevel.MEDIUM,
+                    name="Record Store",
+                    kind="entity",
+                    description="Stores records",
+                    confidence=ConfidenceLevel.MEDIUM,
                 ),
                 DomainConcept(
-                    name="record store", kind="entity",
-                    description="Record persistence", confidence=ConfidenceLevel.HIGH,
+                    name="record store",
+                    kind="entity",
+                    description="Record persistence",
+                    confidence=ConfidenceLevel.HIGH,
                 ),
             ]
         )
@@ -565,12 +579,16 @@ class TestEntityCanonicalization:
         kc = KnowledgeContext(
             domain_concepts=[
                 DomainConcept(
-                    name="Record Store", kind="entity",
-                    description="Stores records", confidence=ConfidenceLevel.HIGH,
+                    name="Record Store",
+                    kind="entity",
+                    description="Stores records",
+                    confidence=ConfidenceLevel.HIGH,
                 ),
                 DomainConcept(
-                    name="record store", kind="entity",
-                    description="Persistence layer", confidence=ConfidenceLevel.MEDIUM,
+                    name="record store",
+                    kind="entity",
+                    description="Persistence layer",
+                    confidence=ConfidenceLevel.MEDIUM,
                 ),
             ]
         )
@@ -585,7 +603,8 @@ class TestEntityCanonicalization:
         kc = KnowledgeContext(
             domain_concepts=[
                 DomainConcept(
-                    name="X", kind="concept",
+                    name="X",
+                    kind="concept",
                     description="short",  # < 15 chars
                     confidence=ConfidenceLevel.SPECULATIVE,
                 ),
@@ -601,7 +620,8 @@ class TestEntityCanonicalization:
         kc = KnowledgeContext(
             domain_concepts=[
                 DomainConcept(
-                    name="Registry", kind="entity",
+                    name="Registry",
+                    kind="entity",
                     description="short",
                     confidence=ConfidenceLevel.HIGH,
                 ),
@@ -620,7 +640,8 @@ class TestEntityCanonicalization:
         kc = KnowledgeContext(
             domain_concepts=[
                 DomainConcept(
-                    name="Trust Domain", kind="concept",
+                    name="Trust Domain",
+                    kind="concept",
                     description="Controls data visibility across boundaries",
                     confidence=ConfidenceLevel.HIGH,
                     aliases=["trust-domain", "TDomain"],
@@ -645,7 +666,8 @@ class TestEntityCanonicalization:
         kc = KnowledgeContext(
             domain_concepts=[
                 DomainConcept(
-                    name="Trust Domain", kind="concept",
+                    name="Trust Domain",
+                    kind="concept",
                     description="Controls data visibility across boundaries",
                     confidence=ConfidenceLevel.HIGH,
                     canonical_id="KB-2026-07-16-001",
@@ -667,12 +689,14 @@ class TestEntityCanonicalization:
         kc = KnowledgeContext(
             domain_concepts=[
                 DomainConcept(
-                    name="Widget", kind="entity",
+                    name="Widget",
+                    kind="entity",
                     description="A short desc",
                     confidence=ConfidenceLevel.MEDIUM,
                 ),
                 DomainConcept(
-                    name="widget", kind="entity",
+                    name="widget",
+                    kind="entity",
                     description="A much longer and more detailed description of the widget entity",
                     confidence=ConfidenceLevel.LOW,
                 ),

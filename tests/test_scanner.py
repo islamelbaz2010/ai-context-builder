@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
-
-from ai_context_builder.application.scanner import ProjectScanner
-from ai_context_builder.config.settings import Settings
 from ai_context_builder.application.detectors.doc_detector import DocumentationDetector
 from ai_context_builder.application.detectors.language_detector import LanguageDetector
+from ai_context_builder.application.scanner import ProjectScanner
+from ai_context_builder.config.settings import Settings
 from ai_context_builder.domain.entities import Language
 from ai_context_builder.infrastructure.filesystem import FileSystemReader
 from ai_context_builder.infrastructure.git_reader import GitReader
@@ -72,7 +70,9 @@ class TestProjectScanner:
         project = scanner.scan(go_project)
         assert project.tech_stack.primary_language == Language.GO
 
-    def test_total_dependencies_aggregated(self, scanner: ProjectScanner, python_project: Path) -> None:
+    def test_total_dependencies_aggregated(
+        self, scanner: ProjectScanner, python_project: Path
+    ) -> None:
         project = scanner.scan(python_project)
         total = project.total_dependencies
         manual_total = sum(ds.total_count for ds in project.dependency_sets)

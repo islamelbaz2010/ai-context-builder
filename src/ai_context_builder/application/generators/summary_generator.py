@@ -45,7 +45,7 @@ class SummaryGenerator:
         if ts.primary_language:
             lines.append(f"- **Primary language:** {ts.primary_language.value}")
         if ts.languages:
-            langs = ", ".join(l.value for l in ts.languages)
+            langs = ", ".join(lang.value for lang in ts.languages)
             lines.append(f"- **Languages:** {langs}")
         if ts.frameworks:
             fws = ", ".join(f.value for f in ts.frameworks)
@@ -78,9 +78,7 @@ class SummaryGenerator:
                     f"- **Last commit:** `{git.last_commit_hash}` — {git.last_commit_message}"
                 )
             if git.last_commit_date:
-                lines.append(
-                    f"- **Last commit date:** {git.last_commit_date.strftime('%Y-%m-%d')}"
-                )
+                lines.append(f"- **Last commit date:** {git.last_commit_date.strftime('%Y-%m-%d')}")
             if git.contributors:
                 top = git.contributors[:5]
                 lines.append(f"- **Contributors (top 5):** {', '.join(top)}")

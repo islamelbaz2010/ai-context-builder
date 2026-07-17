@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import datetime
 
-from ...domain.entities import ConfidenceLevel, DocumentCategory, Framework, Language, Project
+from ...domain.entities import ConfidenceLevel, DocumentCategory, Language, Project
 
 _CONF_BADGE = {
     ConfidenceLevel.HIGH: "🟢 High",
@@ -75,15 +75,14 @@ class CompanyIndexGenerator:
         git_repos = sum(1 for p in projects if p.git_info.is_git_repo)
 
         for p in projects:
-            for l in p.tech_stack.languages:
-                all_langs.add(l.value)
+            for lang in p.tech_stack.languages:
+                all_langs.add(lang.value)
             for f in p.tech_stack.frameworks:
                 all_fws.add(f.value)
 
         # Count documented projects
         documented = sum(
-            1 for p in projects
-            if p.documentation.readme_path or p.documentation.knowledge_docs
+            1 for p in projects if p.documentation.readme_path or p.documentation.knowledge_docs
         )
 
         lines: list[str] = [
@@ -144,19 +143,43 @@ class CompanyIndexGenerator:
             lang = ts.primary_language
 
             # Infer area from frameworks and language
-            if any(fw in fws for fw in ("React", "Vue", "Angular", "Next.js", "Nuxt", "Svelte", "Astro")):
+            if any(
+                fw in fws
+                for fw in ("React", "Vue", "Angular", "Next.js", "Nuxt", "Svelte", "Astro")
+            ):
                 areas["Frontend / Web"].append(proj.name)
             if any(fw in fws for fw in ("React Native", "Flutter", "Expo")):
                 areas["Mobile"].append(proj.name)
-            if any(fw in fws for fw in ("Express", "NestJS", "Fastify", "Hono", "Django", "FastAPI",
-                                         "Flask", "Rails", "Laravel", "Gin", "Echo", "Fiber", "Actix", "Axum")):
+            if any(
+                fw in fws
+                for fw in (
+                    "Express",
+                    "NestJS",
+                    "Fastify",
+                    "Hono",
+                    "Django",
+                    "FastAPI",
+                    "Flask",
+                    "Rails",
+                    "Laravel",
+                    "Gin",
+                    "Echo",
+                    "Fiber",
+                    "Actix",
+                    "Axum",
+                )
+            ):
                 areas["Backend / API"].append(proj.name)
             if ts.databases:
                 areas["Data Layer"].append(proj.name)
             if ts.containerization or ts.ci_cd:
                 areas["Infrastructure / DevOps"].append(proj.name)
             if lang == Language.PYTHON and not fws & {
-                "Django", "Flask", "FastAPI", "Starlette", "Tornado"
+                "Django",
+                "Flask",
+                "FastAPI",
+                "Starlette",
+                "Tornado",
             }:
                 areas["Data / ML / Scripting"].append(proj.name)
 
@@ -201,9 +224,7 @@ class CompanyIndexGenerator:
             score = sum(x == "✓" for x in (r, a, v, rd, d, g))
             pct = f"{score * 100 // 6}%"
 
-            lines.append(
-                f"| **{proj.name}** | {r} | {a} | {v} | {rd} | {d} | {g} | {pct} |"
-            )
+            lines.append(f"| **{proj.name}** | {r} | {a} | {v} | {rd} | {d} | {g} | {pct} |")
 
         lines.append("")
         return lines
@@ -220,7 +241,11 @@ class CompanyIndexGenerator:
             score = _compute_maturity(proj)
             label = _maturity_label(score)
             git = "✓" if proj.git_info.is_git_repo else "—"
-            docs = "✓" if (proj.documentation.readme_path or proj.documentation.knowledge_docs) else "—"
+            docs = (
+                "✓"
+                if (proj.documentation.readme_path or proj.documentation.knowledge_docs)
+                else "—"
+            )
             tests = "✓" if proj.tech_stack.testing_frameworks else "—"
             cicd = "✓" if proj.tech_stack.ci_cd else "—"
             lines.append(
@@ -339,18 +364,14 @@ class CompanyIndexGenerator:
             if git.total_commits:
                 lines.append(f"- Commits: {git.total_commits:,}")
             if git.last_commit_date:
-                lines.append(
-                    f"- Last commit: {git.last_commit_date.strftime('%Y-%m-%d')}"
-                )
+                lines.append(f"- Last commit: {git.last_commit_date.strftime('%Y-%m-%d')}")
             lines.append("")
 
         # Knowledge snapshot
         if proj.documentation.knowledge_docs:
             top_docs = proj.documentation.knowledge_docs[:3]
             labels = ", ".join(f"`{kd.relative_path.name}`" for kd in top_docs)
-            lines.append(
-                f"**Knowledge docs ({len(proj.documentation.knowledge_docs)}):** {labels}"
-            )
+            lines.append(f"**Knowledge docs ({len(proj.documentation.knowledge_docs)}):** {labels}")
             lines.append("")
 
         lines += ["---", ""]

@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import pytest
-
 from ai_context_builder.domain.trust import TrustDomain, TrustFilter, _rank
-
 
 # ---------------------------------------------------------------------------
 # TrustDomain
@@ -148,6 +145,7 @@ def test_filter_empty_list() -> None:
 
 def test_filter_missing_trust_domain_attr_treated_as_public() -> None:
     """Objects without trust_domain default to public."""
+
     class NoAttr:
         name = "no-attr"
 

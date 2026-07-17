@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from ai_context_builder.config.settings import Settings
 from ai_context_builder.domain.entities import (
     Dependency,
@@ -19,7 +18,6 @@ from ai_context_builder.domain.entities import (
     Project,
     TechStack,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixture: minimal Settings
@@ -45,13 +43,9 @@ def python_project(tmp_path: Path) -> Path:
     (tmp_path / "requirements.txt").write_text(
         "fastapi>=0.100\nuvicorn[standard]>=0.22\nhttpx>=0.24\n"
     )
-    (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "my-api"\nversion = "0.1.0"\n'
-    )
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "my-api"\nversion = "0.1.0"\n')
     readme = tmp_path / "README.md"
-    readme.write_text(
-        "# My API\n\nA FastAPI application for demonstration purposes.\n"
-    )
+    readme.write_text("# My API\n\nA FastAPI application for demonstration purposes.\n")
     tests_dir = tmp_path / "tests"
     tests_dir.mkdir()
     (tests_dir / "test_main.py").write_text(
@@ -59,7 +53,7 @@ def python_project(tmp_path: Path) -> Path:
         "client = TestClient(app)\n\ndef test_root():\n    r = client.get('/')\n    assert r.status_code == 200\n"
     )
     (tmp_path / "Dockerfile").write_text(
-        "FROM python:3.11-slim\nWORKDIR /app\nCOPY . .\nRUN pip install -r requirements.txt\nCMD [\"uvicorn\", \"main:app\"]\n"
+        'FROM python:3.11-slim\nWORKDIR /app\nCOPY . .\nRUN pip install -r requirements.txt\nCMD ["uvicorn", "main:app"]\n'
     )
     return tmp_path
 
@@ -82,13 +76,17 @@ def node_project(tmp_path: Path) -> Path:
         },
     }
     (tmp_path / "package.json").write_text(json.dumps(pkg, indent=2))
-    (tmp_path / "next.config.js").write_text("/** @type {import('next').NextConfig} */\nmodule.exports = {};\n")
+    (tmp_path / "next.config.js").write_text(
+        "/** @type {import('next').NextConfig} */\nmodule.exports = {};\n"
+    )
     (tmp_path / "tsconfig.json").write_text('{"compilerOptions": {"strict": true}}\n')
     (tmp_path / "README.md").write_text("# My Next App\n\nA Next.js application.\n")
     src = tmp_path / "src" / "app"
     src.mkdir(parents=True)
     (src / "page.tsx").write_text("export default function Home() { return <h1>Hello</h1>; }\n")
-    (src / "layout.tsx").write_text("export default function Layout({children}: any) { return children; }\n")
+    (src / "layout.tsx").write_text(
+        "export default function Layout({children}: any) { return children; }\n"
+    )
     return tmp_path
 
 

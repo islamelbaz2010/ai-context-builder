@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Iterator
 from pathlib import Path
 
 from .entities import (
@@ -22,13 +23,11 @@ class IFileSystemReader(ABC):
         """Return paths of discovered project roots under *root*."""
 
     @abstractmethod
-    def walk_project(self, root: Path):  # -> Iterator[Path]
+    def walk_project(self, root: Path) -> Iterator[Path]:
         """Yield file paths inside a project, respecting ignore rules."""
 
     @abstractmethod
-    def read_file_info(
-        self, path: Path, root: Path, max_size_kb: int
-    ) -> FileInfo | None:
+    def read_file_info(self, path: Path, root: Path, max_size_kb: int) -> FileInfo | None:
         """Return a FileInfo for *path*, or None on error."""
 
 

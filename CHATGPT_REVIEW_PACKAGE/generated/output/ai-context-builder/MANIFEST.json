@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0",
+  "name": "ai-context-builder",
+  "root_path": "/Users/ahmed/Documents/AI-TOOLS/ai-context-builder",
+  "scanned_at": "2026-07-15T20:55:38.755476",
+  "scan_duration_seconds": 0.132,
+  "statistics": {
+    "file_count": 51,
+    "total_size_bytes": 191201,
+    "total_size_kb": 186.72,
+    "total_dependencies": 6
+  },
+  "tech_stack": {
+    "primary_language": "Python",
+    "languages": [
+      "Python"
+    ],
+    "language_file_counts": {
+      "Python": 40
+    },
+    "frameworks": [],
+    "package_managers": [
+      "pip"
+    ],
+    "testing_frameworks": [
+      "pytest"
+    ],
+    "ci_cd": [],
+    "containerization": [],
+    "cloud_providers": [],
+    "databases": []
+  },
+  "git": {
+    "is_git_repo": true,
+    "current_branch": "master",
+    "remote_url": null,
+    "last_commit_hash": null,
+    "last_commit_message": null,
+    "last_commit_date": null,
+    "total_commits": 0,
+    "contributors": [],
+    "tags": [],
+    "is_dirty": true
+  },
+  "documentation": {
+    "has_readme": true,
+    "readme_file": "README.md",
+    "has_changelog": false,
+    "has_contributing": false,
+    "has_license": false,
+    "architecture_doc_count": 0,
+    "api_doc_count": 0,
+    "other_doc_count": 3
+  },
+  "dependencies": [
+    {
+      "source_file": "pyproject.toml",
+      "package_manager": "Poetry",
+      "production_count": 6,
+      "dev_count": 0,
+      "production": [
+        {
+          "name": "click",
+          "version": "*"
+        },
+        {
+          "name": "rich",
+          "version": "*"
+        },
+        {
+          "name": "pyyaml",
+          "version": "*"
+        },
+        {
+          "name": "gitpython",
+          "version": "*"
+        },
+        {
+          "name": "pathspec",
+          "version": "*"
+        },
+        {
+          "name": "chardet",
+          "version": "*"
+        }
+      ],
+      "development": []
+    }
+  ],
+  "important_files": [
+    {
+      "path": "Makefile",
+      "size_bytes": 1782,
+      "lines": 56,
+      "is_binary": false
+    },
+    {
+      "path": "pyproject.toml",
+      "size_bytes": 1659,
+      "lines": 72,
+      "is_binary": false
+    }
+  ],
+  "errors": []
+}

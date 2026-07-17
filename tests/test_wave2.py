@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 
-import pytest
-
 from ai_context_builder.domain.entities import (
-    ConfidenceLevel,
     DocumentCategory,
     EposTag,
     Evidence,
@@ -19,9 +15,7 @@ from ai_context_builder.domain.entities import (
 from ai_context_builder.domain.references import (
     Pointer,
     ReferenceResolver,
-    ResolutionResult,
 )
-
 
 # ---------------------------------------------------------------------------
 # Pre-flight Fix 1: relative imports verified (smoke test)
@@ -32,14 +26,18 @@ class TestPreflightImports:
     def test_references_import_events_correctly(self) -> None:
         """TYPE_CHECKING import is from .events (not ..domain.events)."""
         import inspect
+
         import ai_context_builder.domain.references as ref_mod
+
         src = inspect.getsource(ref_mod)
         assert "from .events import EventLogger" in src
         assert "from ..domain.events import EventLogger" not in src
 
     def test_emit_broken_imports_eunoia_entities_correctly(self) -> None:
         import inspect
+
         import ai_context_builder.domain.references as ref_mod
+
         src = inspect.getsource(ref_mod)
         assert "from .eunoia_entities import EventSeverity, EventType" in src
         assert "from ..domain.eunoia_entities import EventSeverity, EventType" not in src
@@ -67,8 +65,8 @@ class TestPathTraversalGuard:
         assert "path-traversal-denied" in (result.error or "")
 
     def test_traversal_blocked_emits_event(self, tmp_path: Path) -> None:
-        from ai_context_builder.domain.events import EventLogger
         from ai_context_builder.domain.eunoia_entities import EventType
+        from ai_context_builder.domain.events import EventLogger
 
         event_logger = EventLogger()
         resolver = ReferenceResolver(project_root=tmp_path, event_logger=event_logger)
@@ -107,17 +105,20 @@ class TestEunoiaContextEngineShim:
         import eunoia_context_engine  # noqa: F401
 
     def test_shim_version_matches_canonical(self) -> None:
-        import eunoia_context_engine
         import ai_context_builder
+        import eunoia_context_engine
+
         assert eunoia_context_engine.__version__ == ai_context_builder.__version__
 
     def test_shim_author_matches_canonical(self) -> None:
-        import eunoia_context_engine
         import ai_context_builder
+        import eunoia_context_engine
+
         assert eunoia_context_engine.__author__ == ai_context_builder.__author__
 
     def test_shim_getattr_resolves_canonical_attributes(self) -> None:
         import eunoia_context_engine
+
         # __version__ is statically exported; verify __getattr__ for another attr
         assert eunoia_context_engine.__version__ is not None
 
@@ -246,8 +247,11 @@ class TestPointerEmission:
         doc1.write_text("# Mission\n\nMission A.\n# Vision\n\nVision A.\n", encoding="utf-8")
 
         kdoc1 = KnowledgeDocument(
-            path=doc1, relative_path=Path("vision.md"),
-            category=DocumentCategory.VISION, title="Vision", content=doc1.read_text(),
+            path=doc1,
+            relative_path=Path("vision.md"),
+            category=DocumentCategory.VISION,
+            title="Vision",
+            content=doc1.read_text(),
         )
         doc = Documentation(knowledge_docs=[kdoc1])
         project = Project(name="P", root_path=tmp_path, documentation=doc)
@@ -258,10 +262,10 @@ class TestPointerEmission:
         assert len(ptr_ids) == len(set(ptr_ids))  # no duplicate PTR IDs
 
     def test_evidence_index_includes_epos_metadata(self, tmp_path: Path) -> None:
-        from ai_context_builder.application.knowledge.extractor import KnowledgeExtractor
         from ai_context_builder.application.generators.evidence_index_generator import (
             EvidenceIndexGenerator,
         )
+        from ai_context_builder.application.knowledge.extractor import KnowledgeExtractor
 
         content = "# Mission\n\nWe build great software.\n"
         project = _make_project(tmp_path, content, DocumentCategory.VISION)
@@ -273,10 +277,10 @@ class TestPointerEmission:
         assert "PROPOSED" in output
 
     def test_evidence_index_includes_pointer_column(self, tmp_path: Path) -> None:
-        from ai_context_builder.application.knowledge.extractor import KnowledgeExtractor
         from ai_context_builder.application.generators.evidence_index_generator import (
             EvidenceIndexGenerator,
         )
+        from ai_context_builder.application.knowledge.extractor import KnowledgeExtractor
 
         content = "# Mission\n\nWe build great software.\n"
         project = _make_project(tmp_path, content, DocumentCategory.VISION)

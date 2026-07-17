@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from .entities import Evidence
 from .eunoia_entities import Identifier
@@ -49,9 +49,9 @@ class ReferenceType(str, Enum):
 class Reference:
     """An EPOS core link between two canonical records."""
 
-    id: Identifier               # REF-YYYY-MM-DD-NNN
-    source: Identifier           # record that makes the claim
-    target: Identifier           # record being referenced
+    id: Identifier  # REF-YYYY-MM-DD-NNN
+    source: Identifier  # record that makes the claim
+    target: Identifier  # record being referenced
     reference_type: ReferenceType
     evidence: list[Evidence] = field(default_factory=list)
 
@@ -65,11 +65,11 @@ class Reference:
 class Pointer:
     """An external link to a file, URL, line range, or commit."""
 
-    id: Identifier               # PTR-YYYY-MM-DD-NNN
-    path: str                    # file path (relative to project root) or URL
-    line_range: Optional[str] = None   # e.g. "12-18" (1-indexed, inclusive)
-    commit: Optional[str] = None       # git commit hash
-    url: Optional[str] = None          # HTTP URL (if not a filesystem path)
+    id: Identifier  # PTR-YYYY-MM-DD-NNN
+    path: str  # file path (relative to project root) or URL
+    line_range: str | None = None  # e.g. "12-18" (1-indexed, inclusive)
+    commit: str | None = None  # git commit hash
+    url: str | None = None  # HTTP URL (if not a filesystem path)
     is_broken: bool = False
 
 
@@ -81,8 +81,8 @@ class Pointer:
 @dataclass
 class ResolutionResult:
     resolved: bool
-    content: Optional[str] = None
-    error: Optional[str] = None
+    content: str | None = None
+    error: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -99,8 +99,8 @@ class ReferenceResolver:
 
     def __init__(
         self,
-        project_root: Optional[Path] = None,
-        event_logger: "Optional[EventLogger]" = None,
+        project_root: Path | None = None,
+        event_logger: EventLogger | None = None,
     ) -> None:
         self._root = project_root
         self._event_logger = event_logger
@@ -129,15 +129,11 @@ class ReferenceResolver:
         try:
             target.resolve().relative_to(self._root.resolve())
         except ValueError:
-            result = ResolutionResult(
-                resolved=False, error=f"path-traversal-denied:{pointer.path}"
-            )
+            result = ResolutionResult(resolved=False, error=f"path-traversal-denied:{pointer.path}")
             self._emit_broken(pointer, result)
             return result
         if not target.exists():
-            result = ResolutionResult(
-                resolved=False, error=f"file-not-found:{pointer.path}"
-            )
+            result = ResolutionResult(resolved=False, error=f"file-not-found:{pointer.path}")
             self._emit_broken(pointer, result)
             return result
 
@@ -156,6 +152,7 @@ class ReferenceResolver:
         if self._event_logger is None:
             return
         from .eunoia_entities import EventSeverity, EventType
+
         self._event_logger.log(
             event_type=EventType.POINTER_BROKEN,
             severity=EventSeverity.WARNING,
@@ -167,9 +164,7 @@ class ReferenceResolver:
     # Reference validation
     # ------------------------------------------------------------------
 
-    def validate_reference(
-        self, ref: Reference, known_ids: set[Identifier]
-    ) -> list[str]:
+    def validate_reference(self, ref: Reference, known_ids: set[Identifier]) -> list[str]:
         """Return a list of validation error strings (empty = valid)."""
         errors: list[str] = []
         if ref.source not in known_ids:
@@ -190,6 +185,6 @@ class ReferenceResolver:
             parts = line_range.split("-")
             start = int(parts[0]) - 1
             end = int(parts[1]) if len(parts) > 1 else start + 1
-            return "\n".join(lines[max(0, start):end])
+            return "\n".join(lines[max(0, start) : end])
         except (ValueError, IndexError):
             return content

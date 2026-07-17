@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from ...domain.entities import (
     ConfidenceLevel,
-    DocumentCategory,
     Documentation,
+    DocumentCategory,
     FileInfo,
     KnowledgeDocument,
 )
@@ -264,6 +265,16 @@ _CATEGORY_BASE_SCORES: dict[DocumentCategory, float] = {
 _KNOWLEDGE_EXTENSIONS = frozenset({".md", ".rst", ".adoc", ".txt", ".markdown"})
 _MAX_KNOWLEDGE_WORDS = 30_000  # ignore docs larger than this (probably generated)
 
+# Paths/segments that are never authoritative knowledge sources.
+# Template shells and demo/sample/fixture content should not appear as knowledge docs.
+_NON_AUTHORITATIVE_PATH_RE = re.compile(
+    r"(^|/)(template|templates|sample|fixture|fixtures|generated|raw-ai-output|archive/raw)([-_./]|$)",
+    re.IGNORECASE,
+)
+
+# Demo/example content is valid but should be heavily deprioritized in the index.
+_DEMO_PATH_RE = re.compile(r"(^|/)(demo|example|examples|knowledge/packs)([-_./]|$)", re.IGNORECASE)
+
 
 class DocumentationDetector(IDocumentationDetector):
     def detect(self, files: list[FileInfo], project_path: Path) -> Documentation:
@@ -302,9 +313,12 @@ class DocumentationDetector(IDocumentationDetector):
                     doc.api_docs.append(file.path)
 
             # Other docs — files in a /docs directory that aren't already captured
-            if (
-                "docs/" in rel_lower or "/doc/" in rel_lower
-            ) and file.path.suffix.lower() in {".md", ".rst", ".adoc", ".txt"}:
+            if ("docs/" in rel_lower or "/doc/" in rel_lower) and file.path.suffix.lower() in {
+                ".md",
+                ".rst",
+                ".adoc",
+                ".txt",
+            }:
                 if (
                     file.path != doc.readme_path
                     and file.path != doc.changelog_path
@@ -346,6 +360,10 @@ class DocumentationDetector(IDocumentationDetector):
 
         name_lower = file.path.name.lower()
         rel_lower = str(file.relative_path).lower()
+
+        # Never index template shells, fixture files, or generated markdown as knowledge docs.
+        if _NON_AUTHORITATIVE_PATH_RE.search(rel_lower):
+            return None
 
         category: DocumentCategory | None = None
 
@@ -400,7 +418,7 @@ class DocumentationDetector(IDocumentationDetector):
             word_count=word_count,
         )
 
-    def _extract_title(self, content: Optional[str], fallback: str) -> str:
+    def _extract_title(self, content: str | None, fallback: str) -> str:
         if not content:
             return fallback.replace("-", " ").replace("_", " ").title()
         for line in content.splitlines():
@@ -409,7 +427,7 @@ class DocumentationDetector(IDocumentationDetector):
                 return stripped[2:].strip()
         return fallback.replace("-", " ").replace("_", " ").title()
 
-    def _extract_summary(self, content: Optional[str], max_chars: int = 400) -> str:
+    def _extract_summary(self, content: str | None, max_chars: int = 400) -> str:
         """Extract the first substantive paragraph of content."""
         if not content:
             return ""
@@ -451,18 +469,30 @@ class DocumentationDetector(IDocumentationDetector):
 
         # Known high-signal names at root
         _HIGH_SIGNAL_ROOT = {
-            "architecture.md", "vision.md", "roadmap.md", "decisions.md",
-            "glossary.md", "charter.md", "strategy.md", "prd.md",
+            "architecture.md",
+            "vision.md",
+            "roadmap.md",
+            "decisions.md",
+            "glossary.md",
+            "charter.md",
+            "strategy.md",
+            "prd.md",
+            "readme.md",
         }
         if file.path.name.lower() in _HIGH_SIGNAL_ROOT and depth == 0:
-            score += 5.0
+            score += 8.0
+
+        # Deprioritize demo, example, and knowledge-pack content so root docs come first.
+        rel_lower = str(file.relative_path).lower()
+        if _DEMO_PATH_RE.search(rel_lower):
+            score = max(0.0, score - 30.0)
 
         return min(score, 100.0)
 
     def _assess_confidence(
         self,
         category: DocumentCategory,
-        content: Optional[str],
+        content: str | None,
         file: FileInfo,
     ) -> ConfidenceLevel:
         if not content or len(content.strip()) < 50:

@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from collections import Counter
 from pathlib import Path
-from typing import Optional
 
 from ...domain.entities import FileInfo, Language, TechStack
 from ...domain.interfaces import ILanguageDetector
@@ -134,7 +132,7 @@ class LanguageDetector(ILanguageDetector):
 
         # Rank non-markup languages first for primary selection
         ordered = counts.most_common()
-        primary: Optional[Language] = None
+        primary: Language | None = None
         for lang, _ in ordered:
             if lang not in _MARKUP_LANGUAGES:
                 primary = lang

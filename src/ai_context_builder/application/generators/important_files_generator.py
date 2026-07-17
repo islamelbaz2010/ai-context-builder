@@ -116,11 +116,24 @@ class ImportantFilesGenerator:
         others = [f for f in files if f.path.name not in IMPORTANT_FILENAMES]
 
         # Sort named by their order in the frozen set (via index trick) then alphabetically
-        named_sorted = sorted(named, key=lambda f: (
-            0 if f.path.name in {"package.json", "pyproject.toml", "requirements.txt",
-                                  "Cargo.toml", "go.mod"} else 1,
-            f.path.name,
-        ))
+        named_sorted = sorted(
+            named,
+            key=lambda f: (
+                (
+                    0
+                    if f.path.name
+                    in {
+                        "package.json",
+                        "pyproject.toml",
+                        "requirements.txt",
+                        "Cargo.toml",
+                        "go.mod",
+                    }
+                    else 1
+                ),
+                f.path.name,
+            ),
+        )
 
         combined = named_sorted + sorted(others, key=lambda f: -f.size_bytes)
         return combined[:max_files]

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 from ..domain.entities import GitInfo
 from ..domain.interfaces import IGitReader
+from ..exceptions import GitError
 
 logger = logging.getLogger(__name__)
 
@@ -29,22 +29,18 @@ class GitReader(IGitReader):
         except Exception as exc:
             logger.debug("GitPython failed for %s: %s — falling back to CLI", project_path, exc)
 
-        try:
-            return self._read_with_cli(project_path)
-        except Exception as exc:
-            logger.warning("git CLI failed for %s: %s", project_path, exc)
-            return GitInfo(is_git_repo=True)
+        return self._read_with_cli(project_path)
 
     # ------------------------------------------------------------------
     # GitPython path (preferred)
     # ------------------------------------------------------------------
 
     def _read_with_gitpython(self, path: Path) -> GitInfo:
-        import git  # type: ignore[import]
+        import git
 
         repo = git.Repo(path, search_parent_directories=False)
 
-        branch: Optional[str] = None
+        branch: str | None = None
         try:
             branch = repo.active_branch.name
         except TypeError:
@@ -54,16 +50,16 @@ class GitReader(IGitReader):
             except Exception:
                 pass
 
-        remote_url: Optional[str] = None
+        remote_url: str | None = None
         try:
             if repo.remotes:
                 remote_url = repo.remotes[0].url
         except Exception:
             pass
 
-        last_hash: Optional[str] = None
-        last_msg: Optional[str] = None
-        last_date: Optional[datetime] = None
+        last_hash: str | None = None
+        last_msg: str | None = None
+        last_date: datetime | None = None
         contributors: list[str] = []
         total_commits = 0
 
@@ -73,10 +69,11 @@ class GitReader(IGitReader):
             if commits:
                 head = commits[0]
                 last_hash = head.hexsha[:8]
-                last_msg = head.message.strip().splitlines()[0][:120]
-                last_date = datetime.fromtimestamp(
-                    head.committed_date, tz=timezone.utc
-                )
+                message = head.message
+                if isinstance(message, bytes):
+                    message = message.decode("utf-8", errors="replace")
+                last_msg = message.strip().splitlines()[0][:120]
+                last_date = datetime.fromtimestamp(head.committed_date, tz=UTC)
             seen: set[str] = set()
             for c in commits:
                 author = c.author.name or c.author.email or "Unknown"
@@ -123,28 +120,33 @@ class GitReader(IGitReader):
             text=True,
             timeout=15,
         )
+        if result.returncode != 0:
+            cmd = " ".join(result.args)
+            stderr = result.stderr.strip() if result.stderr else ""
+            raise GitError(
+                f"git command failed ({cmd}): {stderr}",
+                context={"returncode": str(result.returncode), "stderr": stderr},
+            )
         return result.stdout.strip()
 
     def _read_with_cli(self, path: Path) -> GitInfo:
-        branch: Optional[str] = None
+        branch: str | None = None
         try:
             branch = self._run(["rev-parse", "--abbrev-ref", "HEAD"], path) or None
-        except Exception:
+        except GitError:
             pass
 
-        remote_url: Optional[str] = None
+        remote_url: str | None = None
         try:
             remote_url = self._run(["remote", "get-url", "origin"], path) or None
-        except Exception:
+        except GitError:
             pass
 
-        last_hash: Optional[str] = None
-        last_msg: Optional[str] = None
-        last_date: Optional[datetime] = None
+        last_hash: str | None = None
+        last_msg: str | None = None
+        last_date: datetime | None = None
         try:
-            log_out = self._run(
-                ["log", "-1", "--pretty=format:%h||%s||%ci"], path
-            )
+            log_out = self._run(["log", "-1", "--pretty=format:%h||%s||%ci"], path)
             if log_out:
                 parts = log_out.split("||", 2)
                 if len(parts) == 3:
@@ -154,33 +156,31 @@ class GitReader(IGitReader):
                         last_date = datetime.fromisoformat(parts[2])
                     except ValueError:
                         pass
-        except Exception:
+        except GitError:
             pass
 
         total_commits = 0
         try:
             count_str = self._run(["rev-list", "--count", "HEAD"], path)
             total_commits = int(count_str) if count_str.isdigit() else 0
-        except Exception:
+        except GitError:
             pass
 
         contributors: list[str] = []
         try:
-            shortlog = self._run(
-                ["shortlog", "-sn", "--no-merges", "-100"], path
-            )
+            shortlog = self._run(["shortlog", "-sn", "--no-merges", "-100"], path)
             for line in shortlog.splitlines():
                 parts = line.strip().split("\t", 1)
                 if len(parts) == 2:
                     contributors.append(parts[1].strip())
-        except Exception:
+        except GitError:
             pass
 
         tags: list[str] = []
         try:
             tag_out = self._run(["tag", "--sort=-creatordate"], path)
             tags = [t for t in tag_out.splitlines() if t][:10]
-        except Exception:
+        except GitError:
             pass
 
         return GitInfo(

@@ -1,0 +1,512 @@
+/Users/ahmed/Documents/AI-TOOLS/ai-context-builder
+├── AI_READY_REAL_WORLD_VALIDATION.md
+├── FABLE_WORK_PACKAGE
+│   ├── 00_READ_FIRST.md
+│   ├── 01_ARCHITECTURE_FREEZE_REPORT.md
+│   ├── 01_IMPLEMENTATION_AUDIT.md
+│   ├── 01_OBJECTIVE.md
+│   ├── 02_IMPLEMENTATION_MAPPING.md
+│   ├── 02_NON_NEGOTIABLE_RULES.md
+│   ├── 02_PORTFOLIO_REUSE_AUDIT.md
+│   ├── 03_CURRENT_ARCHITECTURE.md
+│   ├── 03_FINAL_TASK_MAPPING.md
+│   ├── 04_CANON_INPUTS.md
+│   ├── 04_REPOSITORY_IMPACT.md
+│   ├── 05_REPOSITORY_MAP.md
+│   ├── 06_EXISTING_ASSETS.md
+│   ├── 07_DO_NOT_REBUILD.md
+│   ├── 08_EXPECTED_OUTPUTS.md
+│   ├── 09_ACCEPTANCE_CRITERIA.md
+│   ├── 10_FINAL_CHECKLIST.md
+│   └── INTELLIGENCE_PIPELINE
+│       ├── 01_FINAL_IMPLEMENTATION_STATUS.md
+│       ├── 01_PIPELINE_BACKLOG.md
+│       ├── 02_FINAL_BACKLOG.md
+│       ├── 02_IMPLEMENTATION_SPRINT.md
+│       ├── 03_IMPLEMENTATION_ORDER.md
+│       ├── 03_TASK_BREAKDOWN.md
+│       ├── 04_ACCEPTANCE_TESTS.md
+│       ├── 04_REUSE_MATRIX_FINAL.md
+│       ├── 05_DUPLICATE_IMPLEMENTATION_CHECK.md
+│       ├── 05_PIPELINE_ARCHITECTURE.md
+│       ├── 06_DATA_FLOW.md
+│       ├── 06_PRODUCTION_READINESS.md
+│       ├── 07_EXTRACTION_PIPELINE.md
+│       ├── 08_ENTITY_MODEL.md
+│       ├── 09_RELATIONSHIP_MODEL.md
+│       ├── 10_DECISION_EXTRACTION.md
+│       ├── 11_EVIDENCE_MODEL.md
+│       ├── 12_VALIDATION_PIPELINE.md
+│       ├── 13_IMPLEMENTATION_ORDER.md
+│       ├── 14_SUCCESS_METRICS.md
+│       ├── 15_RISK_REGISTER.md
+│       ├── 16_MASTER_EXECUTION_BACKLOG.md
+│       ├── 17_EXECTION_SPRINT_01.md
+│       ├── 18_EXECTION_SPRINT_02.md
+│       ├── 19_EXECTION_SPRINT_03.md
+│       ├── 20_IMPLEMENTATION_ORDER_FINAL.md
+│       └── 21_IMPLEMENTATION_PROGRESS.md
+├── FINAL_EXECUTIVE_SUMMARY.md
+├── FINAL_PRODUCTION_CERTIFICATION.md
+├── FINAL_RELEASE_BLOCKERS.md
+├── Makefile
+├── PROJECT_SPEC.md
+├── README.md
+├── RELEASE_NOTES_v1.0.md
+├── ai_context_config.yaml
+├── benchmarks
+│   ├── __init__.py
+│   ├── benchmark_export.py
+│   ├── benchmark_extraction.py
+│   ├── benchmark_scan.py
+│   └── common.py
+├── docs
+│   ├── CANONICAL_DOCUMENT_REGISTRY.md
+│   ├── DOCUMENTATION_CHANGELOG.md
+│   ├── DOCUMENT_DUPLICATES.md
+│   ├── DOCUMENT_REORGANIZATION_PLAN.md
+│   ├── MIGRATION_SUMMARY.md
+│   ├── REPOSITORY_HEALTH_REPORT.md
+│   ├── architecture
+│   │   ├── EUNOIA_CANON_SPEC.md
+│   │   ├── EUNOIA_FABLE_IMPLEMENTATION_PLAN.md
+│   │   ├── EUNOIA_INTEGRATION_PLAN.md
+│   │   ├── EUNOIA_MODULE_MAP.md
+│   │   ├── EUNOIA_PLATFORM_ARCHITECTURE.md
+│   │   ├── EUNOIA_PLATFORM_ROADMAP.md
+│   │   ├── EUNOIA_REPOSITORY_STRATEGY.md
+│   │   └── EUNOIA_REUSE_MATRIX.md
+│   ├── guides
+│   │   ├── configuration.md
+│   │   ├── installation.md
+│   │   └── usage.md
+│   ├── project
+│   │   ├── CHANGELOG.md
+│   │   ├── CLAUDE_PROJECT_READY_RELEASE_NOTES.md
+│   │   ├── FINAL_ARCHITECTURE_REVIEW.md
+│   │   ├── MIGRATION_GUIDE.md
+│   │   ├── PERFORMANCE_REPORT.md
+│   │   ├── PRODUCTION_HARDENING_PLAN.md
+│   │   ├── QUALITY_REPORT.md
+│   │   ├── RELEASE_NOTES.md
+│   │   └── TASKS.md
+│   ├── quality
+│   │   ├── audits
+│   │   │   ├── AI_CONTEXT_BUILDER_AUDIT.md
+│   │   │   ├── EPOS_AUDIT.md
+│   │   │   ├── FOUNDATION_ANALYSIS.md
+│   │   │   ├── IMPLEMENTATION_PRIORITY.md
+│   │   │   ├── MODULE_OVERLAP_MATRIX.md
+│   │   │   └── REUSE_REPORT.md
+│   │   ├── benchmarks
+│   │   │   └── README.md
+│   │   ├── regression
+│   │   │   └── README.md
+│   │   └── testing
+│   │       └── README.md
+│   └── reports
+│       └── integration
+│           └── MIGRATION_REPORT.md
+├── generated
+│   ├── ai-ready
+│   │   ├── 00-Eunoia-Investor-Package
+│   │   │   ├── AI_CONTEXT.md
+│   │   │   ├── DECISION_HISTORY.md
+│   │   │   ├── DEPENDENCIES.md
+│   │   │   ├── DOMAIN_MODEL.md
+│   │   │   ├── EVIDENCE_INDEX.md
+│   │   │   ├── FILE_TREE.md
+│   │   │   ├── IMPORTANT_FILES.md
+│   │   │   ├── KNOWLEDGE_SUMMARY.md
+│   │   │   ├── MANIFEST.json
+│   │   │   ├── PROJECT_SUMMARY.md
+│   │   │   ├── TECH_STACK.md
+│   │   │   └── TOP_KNOWLEDGE_SOURCES.md
+│   │   ├── 00-Eunoia-Portfolio-OS
+│   │   │   ├── AI_CONTEXT.md
+│   │   │   ├── DECISION_HISTORY.md
+│   │   │   ├── DEPENDENCIES.md
+│   │   │   ├── DOMAIN_MODEL.md
+│   │   │   ├── EVIDENCE_INDEX.md
+│   │   │   ├── FILE_TREE.md
+│   │   │   ├── IMPORTANT_FILES.md
+│   │   │   ├── KNOWLEDGE_SUMMARY.md
+│   │   │   ├── MANIFEST.json
+│   │   │   ├── PROJECT_SUMMARY.md
+│   │   │   ├── TECH_STACK.md
+│   │   │   └── TOP_KNOWLEDGE_SOURCES.md
+│   │   ├── COMPANY_INDEX.md
+│   │   ├── CROSS_PROJECT_MAP.md
+│   │   ├── StayOS
+│   │   │   ├── AI_CONTEXT.md
+│   │   │   ├── DECISION_HISTORY.md
+│   │   │   ├── DEPENDENCIES.md
+│   │   │   ├── DOMAIN_MODEL.md
+│   │   │   ├── EVIDENCE_INDEX.md
+│   │   │   ├── FILE_TREE.md
+│   │   │   ├── IMPORTANT_FILES.md
+│   │   │   ├── KNOWLEDGE_SUMMARY.md
+│   │   │   ├── MANIFEST.json
+│   │   │   ├── PROJECT_SUMMARY.md
+│   │   │   ├── TECH_STACK.md
+│   │   │   └── TOP_KNOWLEDGE_SOURCES.md
+│   │   ├── demo-test
+│   │   │   ├── AI_CONTEXT.md
+│   │   │   ├── DECISION_HISTORY.md
+│   │   │   ├── DEPENDENCIES.md
+│   │   │   ├── DOMAIN_MODEL.md
+│   │   │   ├── EVIDENCE_INDEX.md
+│   │   │   ├── FILE_TREE.md
+│   │   │   ├── IMPORTANT_FILES.md
+│   │   │   ├── KNOWLEDGE_SUMMARY.md
+│   │   │   ├── MANIFEST.json
+│   │   │   ├── PROJECT_SUMMARY.md
+│   │   │   ├── TECH_STACK.md
+│   │   │   └── TOP_KNOWLEDGE_SOURCES.md
+│   │   ├── eunoia-ai-os-app
+│   │   │   ├── AI_CONTEXT.md
+│   │   │   ├── DECISION_HISTORY.md
+│   │   │   ├── DEPENDENCIES.md
+│   │   │   ├── DOMAIN_MODEL.md
+│   │   │   ├── EVIDENCE_INDEX.md
+│   │   │   ├── FILE_TREE.md
+│   │   │   ├── IMPORTANT_FILES.md
+│   │   │   ├── KNOWLEDGE_SUMMARY.md
+│   │   │   ├── MANIFEST.json
+│   │   │   ├── PROJECT_SUMMARY.md
+│   │   │   ├── TECH_STACK.md
+│   │   │   └── TOP_KNOWLEDGE_SOURCES.md
+│   │   ├── eunoia-ai-os-platform
+│   │   │   ├── AI_CONTEXT.md
+│   │   │   ├── DECISION_HISTORY.md
+│   │   │   ├── DEPENDENCIES.md
+│   │   │   ├── DOMAIN_MODEL.md
+│   │   │   ├── EVIDENCE_INDEX.md
+│   │   │   ├── FILE_TREE.md
+│   │   │   ├── IMPORTANT_FILES.md
+│   │   │   ├── KNOWLEDGE_SUMMARY.md
+│   │   │   ├── MANIFEST.json
+│   │   │   ├── PROJECT_SUMMARY.md
+│   │   │   ├── TECH_STACK.md
+│   │   │   └── TOP_KNOWLEDGE_SOURCES.md
+│   │   ├── eunoia-platform
+│   │   │   ├── AI_CONTEXT.md
+│   │   │   ├── DECISION_HISTORY.md
+│   │   │   ├── DEPENDENCIES.md
+│   │   │   ├── DOMAIN_MODEL.md
+│   │   │   ├── EVIDENCE_INDEX.md
+│   │   │   ├── FILE_TREE.md
+│   │   │   ├── IMPORTANT_FILES.md
+│   │   │   ├── KNOWLEDGE_SUMMARY.md
+│   │   │   ├── MANIFEST.json
+│   │   │   ├── PROJECT_SUMMARY.md
+│   │   │   ├── TECH_STACK.md
+│   │   │   └── TOP_KNOWLEDGE_SOURCES.md
+│   │   └── eunoia-video-production
+│   │       ├── AI_CONTEXT.md
+│   │       ├── DECISION_HISTORY.md
+│   │       ├── DEPENDENCIES.md
+│   │       ├── DOMAIN_MODEL.md
+│   │       ├── EVIDENCE_INDEX.md
+│   │       ├── FILE_TREE.md
+│   │       ├── IMPORTANT_FILES.md
+│   │       ├── KNOWLEDGE_SUMMARY.md
+│   │       ├── MANIFEST.json
+│   │       ├── PROJECT_SUMMARY.md
+│   │       ├── TECH_STACK.md
+│   │       └── TOP_KNOWLEDGE_SOURCES.md
+│   ├── claude-project-ready
+│   │   ├── COMPANY_OVERVIEW.md
+│   │   ├── CROSS_PROJECT_MAP.md
+│   │   ├── DECISION_REGISTRY.md
+│   │   ├── DOCUMENT_REGISTRY.md
+│   │   ├── KNOWLEDGE_GAPS.md
+│   │   ├── MASTER_CONTEXT.md
+│   │   ├── PROJECT_HEALTH.md
+│   │   ├── PROJECT_REGISTRY.md
+│   │   ├── SESSION_BOOTSTRAP.md
+│   │   └── UPLOAD_ORDER.md
+│   └── output
+│       ├── COMPANY_INDEX.md
+│       └── ai-context-builder
+│           ├── AI_CONTEXT.md
+│           ├── DEPENDENCIES.md
+│           ├── FILE_TREE.md
+│           ├── IMPORTANT_FILES.md
+│           ├── MANIFEST.json
+│           ├── PROJECT_SUMMARY.md
+│           └── TECH_STACK.md
+├── pyproject.toml
+├── scripts
+│   ├── ci_summary.py
+│   ├── generate_corpus.py
+│   ├── run_regression.py
+│   ├── verify_common.py
+│   ├── verify_confidence.py
+│   ├── verify_context.py
+│   ├── verify_evidence.py
+│   ├── verify_exports.py
+│   └── verify_references.py
+├── src
+│   ├── ai_context_builder
+│   │   ├── __init__.py
+│   │   ├── application
+│   │   │   ├── __init__.py
+│   │   │   ├── detectors
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── dependency_parser.py
+│   │   │   │   ├── doc_detector.py
+│   │   │   │   ├── framework_detector.py
+│   │   │   │   ├── language_detector.py
+│   │   │   │   └── package_manager_detector.py
+│   │   │   ├── generators
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── claude_project_ready_generator.py
+│   │   │   │   ├── company_index_generator.py
+│   │   │   │   ├── context_generator.py
+│   │   │   │   ├── cross_project_map_generator.py
+│   │   │   │   ├── decision_history_generator.py
+│   │   │   │   ├── dependencies_generator.py
+│   │   │   │   ├── domain_model_generator.py
+│   │   │   │   ├── evidence_index_generator.py
+│   │   │   │   ├── file_tree_generator.py
+│   │   │   │   ├── important_files_generator.py
+│   │   │   │   ├── knowledge_summary_generator.py
+│   │   │   │   ├── manifest_generator.py
+│   │   │   │   ├── summary_generator.py
+│   │   │   │   ├── tech_stack_generator.py
+│   │   │   │   └── top_knowledge_sources_generator.py
+│   │   │   ├── knowledge
+│   │   │   │   ├── __init__.py
+│   │   │   │   └── extractor.py
+│   │   │   ├── orchestrator.py
+│   │   │   ├── plugin_loader.py
+│   │   │   ├── scanner.py
+│   │   │   ├── services
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── canonical_service.py
+│   │   │   │   ├── confirmation_service.py
+│   │   │   │   ├── context_bundle_service.py
+│   │   │   │   ├── cross_project_relationship_bridge.py
+│   │   │   │   ├── decision_log_service.py
+│   │   │   │   ├── evidence_bridge.py
+│   │   │   │   ├── governance_health_service.py
+│   │   │   │   ├── knowledge_base_service.py
+│   │   │   │   ├── notification_service.py
+│   │   │   │   ├── prepublish_pipeline.py
+│   │   │   │   ├── project_proposal_bridge.py
+│   │   │   │   ├── reference_integrity_service.py
+│   │   │   │   ├── registry_service.py
+│   │   │   │   ├── review_service.py
+│   │   │   │   ├── session_record_service.py
+│   │   │   │   └── trust_domain_service.py
+│   │   │   └── workspace_initializer.py
+│   │   ├── cli.py
+│   │   ├── config
+│   │   │   ├── __init__.py
+│   │   │   ├── config_schema.json
+│   │   │   └── settings.py
+│   │   ├── domain
+│   │   │   ├── __init__.py
+│   │   │   ├── entities.py
+│   │   │   ├── eunoia_entities.py
+│   │   │   ├── events.py
+│   │   │   ├── identity.py
+│   │   │   ├── interfaces.py
+│   │   │   ├── references.py
+│   │   │   └── trust.py
+│   │   ├── exceptions.py
+│   │   ├── infrastructure
+│   │   │   ├── __init__.py
+│   │   │   ├── archiver.py
+│   │   │   ├── core_store.py
+│   │   │   ├── filesystem.py
+│   │   │   └── git_reader.py
+│   │   └── py.typed
+│   ├── ai_context_builder.egg-info
+│   │   ├── PKG-INFO
+│   │   ├── SOURCES.txt
+│   │   ├── dependency_links.txt
+│   │   ├── entry_points.txt
+│   │   ├── requires.txt
+│   │   └── top_level.txt
+│   └── eunoia_context_engine
+│       └── __init__.py
+├── templates
+└── tests
+    ├── CI_SUMMARY.md
+    ├── __init__.py
+    ├── benchmark_results
+    │   ├── benchmark_export.json
+    │   ├── benchmark_extraction.json
+    │   └── benchmark_scan.json
+    ├── conftest.py
+    ├── corpus
+    │   ├── broken
+    │   │   ├── README.md
+    │   │   ├── package.json
+    │   │   ├── pyproject.toml
+    │   │   └── src
+    │   │       ├── main.js
+    │   │       └── main.py
+    │   ├── docs-only
+    │   │   ├── ARCHITECTURE.md
+    │   │   ├── DECISIONS.md
+    │   │   ├── GLOSSARY.md
+    │   │   ├── MISSION.md
+    │   │   ├── README.md
+    │   │   ├── STRATEGY.md
+    │   │   └── VISION.md
+    │   ├── duplicate
+    │   │   ├── README.md
+    │   │   ├── pyproject.toml
+    │   │   ├── requirements.txt
+    │   │   └── src
+    │   │       └── app
+    │   │           └── main.py
+    │   ├── governance
+    │   │   ├── ARCHITECTURE.md
+    │   │   ├── CHARTER.md
+    │   │   ├── CONSTITUTION.md
+    │   │   ├── DECISIONS.md
+    │   │   ├── GLOSSARY.md
+    │   │   ├── README.md
+    │   │   ├── projects
+    │   │   ├── registry
+    │   │   └── sessions
+    │   ├── investor-package
+    │   │   ├── BUSINESS_MODEL.md
+    │   │   ├── FINANCIALS.md
+    │   │   ├── MARKET.md
+    │   │   ├── PITCH.md
+    │   │   ├── PROJECT_PLAN.md
+    │   │   ├── README.md
+    │   │   ├── TEAM.md
+    │   │   └── docs
+    │   │       └── RISK.md
+    │   ├── legacy
+    │   │   ├── README.md
+    │   │   ├── app
+    │   │   │   ├── __init__.py
+    │   │   │   └── main.py
+    │   │   ├── requirements.txt
+    │   │   ├── setup.py
+    │   │   └── tests
+    │   │       └── test_main.py
+    │   ├── mixed-monorepo
+    │   │   ├── README.md
+    │   │   ├── docker-compose.yml
+    │   │   ├── docs
+    │   │   │   └── ARCHITECTURE.md
+    │   │   ├── package.json
+    │   │   ├── packages
+    │   │   │   ├── python-api
+    │   │   │   │   ├── main.py
+    │   │   │   │   └── pyproject.toml
+    │   │   │   ├── shared
+    │   │   │   │   └── types.ts
+    │   │   │   └── web
+    │   │   │       ├── package.json
+    │   │   │       └── src
+    │   │   │           └── index.tsx
+    │   │   └── pyproject.toml
+    │   ├── nextjs
+    │   │   ├── README.md
+    │   │   ├── next.config.js
+    │   │   ├── package.json
+    │   │   ├── src
+    │   │   │   ├── app
+    │   │   │   │   ├── layout.tsx
+    │   │   │   │   └── page.tsx
+    │   │   │   └── components
+    │   │   │       └── Button.tsx
+    │   │   └── tsconfig.json
+    │   ├── php
+    │   │   ├── README.md
+    │   │   ├── composer.json
+    │   │   ├── public
+    │   │   │   └── index.php
+    │   │   ├── src
+    │   │   │   └── Controller.php
+    │   │   └── tests
+    │   │       └── ControllerTest.php
+    │   └── python
+    │       ├── Dockerfile
+    │       ├── README.md
+    │       ├── docs
+    │       │   ├── ARCHITECTURE.md
+    │       │   └── ROADMAP.md
+    │       ├── pyproject.toml
+    │       ├── requirements.txt
+    │       ├── src
+    │       │   └── app
+    │       │       ├── __init__.py
+    │       │       └── main.py
+    │       └── tests
+    │           └── test_main.py
+    ├── fixtures
+    │   ├── sample_go_project
+    │   ├── sample_node_project
+    │   └── sample_python_project
+    ├── golden_outputs
+    │   ├── broken
+    │   │   └── golden.json
+    │   ├── docs-only
+    │   │   └── golden.json
+    │   ├── duplicate
+    │   │   └── golden.json
+    │   ├── governance
+    │   │   └── golden.json
+    │   ├── investor-package
+    │   │   └── golden.json
+    │   ├── legacy
+    │   │   └── golden.json
+    │   ├── mixed-monorepo
+    │   │   └── golden.json
+    │   ├── nextjs
+    │   │   └── golden.json
+    │   ├── php
+    │   │   └── golden.json
+    │   └── python
+    │       └── golden.json
+    ├── regression_report.md
+    ├── test_canonical_service.py
+    ├── test_claude_project_ready.py
+    ├── test_cli_audit_canonicalize_health_plugin.py
+    ├── test_cli_confirm_reject.py
+    ├── test_cli_eunoia_context.py
+    ├── test_cli_propose_review.py
+    ├── test_confirmation_service.py
+    ├── test_context_bundle_service.py
+    ├── test_core_store.py
+    ├── test_cross_project_relationship_bridge.py
+    ├── test_detectors.py
+    ├── test_eunoia_entities.py
+    ├── test_events.py
+    ├── test_evidence_bridge.py
+    ├── test_filesystem.py
+    ├── test_generators.py
+    ├── test_git_reader.py
+    ├── test_governance_health_service.py
+    ├── test_identity.py
+    ├── test_ingestion_bridge.py
+    ├── test_integration_pipeline.py
+    ├── test_knowledge_extractors.py
+    ├── test_knowledge_generators.py
+    ├── test_manifest_registry_wiring.py
+    ├── test_orchestrator.py
+    ├── test_plugin_loader.py
+    ├── test_prepublish_pipeline.py
+    ├── test_properties.py
+    ├── test_reference_integrity_service.py
+    ├── test_references.py
+    ├── test_regression_production_fixes.py
+    ├── test_scanner.py
+    ├── test_services.py
+    ├── test_settings.py
+    ├── test_trust.py
+    ├── test_wave2.py
+    ├── test_wave3.py
+    └── test_workspace.py
+
+95 directories, 415 files

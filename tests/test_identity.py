@@ -5,19 +5,9 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-
 from ai_context_builder.domain.identity import (
-    PREFIX_AGENT,
-    PREFIX_CONTEXT,
-    PREFIX_DECISION,
-    PREFIX_EVENT,
-    PREFIX_KNOWLEDGE,
-    PREFIX_POINTER,
-    PREFIX_REFERENCE,
-    PREFIX_SESSION,
     IdentityAllocator,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -167,31 +157,37 @@ def test_allocate_unknown_prefix_raises(alloc: IdentityAllocator) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("id_", [
-    "KB-2026-07-16-001",
-    "DL-2026-07-16-0001",
-    "SES-2026-07-16-001",
-    "CTX-2026-07-16-001",
-    "EVT-2026-07-16-001",
-    "PTR-2026-07-16-001",
-    "REF-2026-07-16-001",
-    "AGT-2026-07-16-001",
-    "REG-REPO-AICB-001",
-    "REG-PROJECT-EPOS-001",
-])
+@pytest.mark.parametrize(
+    "id_",
+    [
+        "KB-2026-07-16-001",
+        "DL-2026-07-16-0001",
+        "SES-2026-07-16-001",
+        "CTX-2026-07-16-001",
+        "EVT-2026-07-16-001",
+        "PTR-2026-07-16-001",
+        "REF-2026-07-16-001",
+        "AGT-2026-07-16-001",
+        "REG-REPO-AICB-001",
+        "REG-PROJECT-EPOS-001",
+    ],
+)
 def test_is_valid_id_valid(id_: str) -> None:
     assert IdentityAllocator.is_valid_id(id_) is True
 
 
-@pytest.mark.parametrize("id_", [
-    "",
-    "KB-001",
-    "kb-2026-07-16-001",
-    "KB-20260716-001",
-    "UNKNOWN-2026-07-16-001",
-    "KB 2026-07-16 001",
-    "KB-2026-07-16",
-])
+@pytest.mark.parametrize(
+    "id_",
+    [
+        "",
+        "KB-001",
+        "kb-2026-07-16-001",
+        "KB-20260716-001",
+        "UNKNOWN-2026-07-16-001",
+        "KB 2026-07-16 001",
+        "KB-2026-07-16",
+    ],
+)
 def test_is_valid_id_invalid(id_: str) -> None:
     assert IdentityAllocator.is_valid_id(id_) is False
 

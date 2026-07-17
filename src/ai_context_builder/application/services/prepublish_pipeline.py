@@ -7,6 +7,7 @@ publication.  Produces a VALIDATION_REPORT.md and emits validation events.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,6 +19,8 @@ from ...domain.identity import IdentityAllocator
 from ...domain.references import Pointer, ReferenceResolver
 from ...domain.trust import TrustDomain, TrustFilter
 from ...infrastructure.core_store import CoreRecordStore, ValidationGate
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -153,7 +156,15 @@ class PrepublishPipeline:
             for path in directory.rglob("*.md"):
                 try:
                     fm, _ = self._store.read(path)
-                except Exception:
+                except Exception as exc:
+                    logger.warning("Cannot read record %s during validation: %s", path, exc)
+                    if self._event_logger is not None:
+                        self._event_logger.log(
+                            EventType.VALIDATION_FAILED,
+                            severity=EventSeverity.WARNING,
+                            message=f"Cannot read record {path}: {exc}",
+                            metadata={"path": str(path)},
+                        )
                     continue
                 record_id = str(fm.get("id", ""))
                 if not record_id:

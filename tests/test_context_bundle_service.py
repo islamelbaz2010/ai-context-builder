@@ -8,7 +8,6 @@ from typing import Any
 
 import pytest
 import yaml
-
 from ai_context_builder.application.services.context_bundle_service import (
     ContextBundleService,
 )

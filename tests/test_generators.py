@@ -3,30 +3,25 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC
 from pathlib import Path
-
-import pytest
 
 from ai_context_builder.application.generators.company_index_generator import CompanyIndexGenerator
 from ai_context_builder.application.generators.context_generator import ContextGenerator
 from ai_context_builder.application.generators.dependencies_generator import DependenciesGenerator
 from ai_context_builder.application.generators.file_tree_generator import FileTreeGenerator
-from ai_context_builder.application.generators.important_files_generator import ImportantFilesGenerator
+from ai_context_builder.application.generators.important_files_generator import (
+    ImportantFilesGenerator,
+)
 from ai_context_builder.application.generators.manifest_generator import ManifestGenerator
 from ai_context_builder.application.generators.summary_generator import SummaryGenerator
 from ai_context_builder.application.generators.tech_stack_generator import TechStackGenerator
 from ai_context_builder.config.settings import Settings
 from ai_context_builder.domain.entities import (
-    Dependency,
-    DependencySet,
     FileInfo,
     Framework,
-    Language,
-    PackageManager,
     Project,
-    TechStack,
 )
-
 
 # ---------------------------------------------------------------------------
 # ContextGenerator
@@ -209,7 +204,8 @@ class TestManifestGenerator:
         output = gen.generate(sample_project)
         data = json.loads(output)
         assert data["name"] == sample_project.name
-        assert data["schema_version"] == "2.2"
+        assert data["package_spec"] == "1.0"
+        assert data["schema_version"] == "1.0"
 
     def test_includes_tech_stack(self, sample_project: Project) -> None:
         gen = ManifestGenerator()
@@ -240,30 +236,33 @@ class TestManifestGenerator:
 
 class TestCompanyIndexGenerator:
     def test_generates_index(self, sample_project: Project) -> None:
-        from datetime import datetime, timezone
+        from datetime import datetime
+
         gen = CompanyIndexGenerator()
         output = gen.generate(
             [sample_project],
             "/projects",
-            datetime.now(tz=timezone.utc),
+            datetime.now(tz=UTC),
         )
         assert "Company" in output
         assert "Index" in output
         assert sample_project.name in output
 
     def test_handles_empty_projects(self) -> None:
-        from datetime import datetime, timezone
+        from datetime import datetime
+
         gen = CompanyIndexGenerator()
-        output = gen.generate([], "/projects", datetime.now(tz=timezone.utc))
+        output = gen.generate([], "/projects", datetime.now(tz=UTC))
         assert "No projects found" in output
 
     def test_includes_summary_table(self, sample_project: Project) -> None:
-        from datetime import datetime, timezone
+        from datetime import datetime
+
         gen = CompanyIndexGenerator()
         output = gen.generate(
             [sample_project],
             "/projects",
-            datetime.now(tz=timezone.utc),
+            datetime.now(tz=UTC),
         )
         assert "Quick Reference" in output
         assert "Language" in output

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from ai_context_builder.domain.eunoia_entities import AuthorityTier
 from ai_context_builder.domain.identity import IdentityAllocator
 from ai_context_builder.domain.trust import TrustDomain, TrustFilter

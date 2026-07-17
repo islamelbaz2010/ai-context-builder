@@ -7,7 +7,7 @@ with ``CoreRecordStore`` access to provide trust-aware record retrieval.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ...domain.trust import TrustDomain, TrustFilter
 from ...infrastructure.core_store import CoreRecordStore
@@ -25,9 +25,7 @@ class TrustDomainService:
         """Return True if the current session may access *record_domain* records."""
         return self._filter.is_accessible(record_domain)
 
-    def read_if_accessible(
-        self, record_id: str
-    ) -> Optional[tuple[dict[str, Any], str]]:
+    def read_if_accessible(self, record_id: str) -> tuple[dict[str, Any], str] | None:
         """Return ``(frontmatter, body)`` only if the record is trust-accessible.
 
         Returns ``None`` if the record does not exist or is above the session

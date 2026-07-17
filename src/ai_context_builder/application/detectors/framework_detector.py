@@ -169,85 +169,242 @@ DB_PATTERNS: dict[str, str] = {
     "sequelize": "Sequelize",
     "typeorm": "TypeORM",
     "alembic.ini": "Alembic (SQLAlchemy)",
-    "models.py": "Django ORM",
     "schema.prisma": "Prisma",
+}
+
+# Dependency-name → database / data-store hints (manifest-content scan)
+PYTHON_DB_DEPS: dict[str, str] = {
+    "asyncpg": "PostgreSQL",
+    "psycopg2": "PostgreSQL",
+    "psycopg": "PostgreSQL",
+    "pg8000": "PostgreSQL",
+    "sqlalchemy": "SQLAlchemy",
+    "alembic": "Alembic (SQLAlchemy)",
+    "pymongo": "MongoDB",
+    "mongoengine": "MongoDB",
+    "redis": "Redis",
+    "aioredis": "Redis",
+    "pymysql": "MySQL/MariaDB",
+    "aiomysql": "MySQL/MariaDB",
+    "mysql-connector-python": "MySQL/MariaDB",
+    "sqlite3": "SQLite",
+    "aiosqlite": "SQLite",
+    "django": "Django ORM",
+    "firebase-admin": "Firebase",
+}
+
+NPM_DB_DEPS: dict[str, str] = {
+    "@supabase/supabase-js": "Supabase (PostgreSQL)",
+    "pg": "PostgreSQL",
+    "postgres": "PostgreSQL",
+    "mongoose": "MongoDB",
+    "mongodb": "MongoDB",
+    "redis": "Redis",
+    "ioredis": "Redis",
+    "mysql2": "MySQL/MariaDB",
+    "mysql": "MySQL/MariaDB",
+    "better-sqlite3": "SQLite",
+    "sqlite3": "SQLite",
+    "firebase": "Firebase",
+    "@prisma/client": "Prisma",
+}
+
+# Dependency-name → testing framework hints
+PYTHON_TEST_DEPS: dict[str, str] = {
+    "pytest": "pytest",
+    "pytest-asyncio": "pytest",
+    "pytest-cov": "pytest",
+    "nose": "nose",
+    "unittest": "unittest",
+}
+
+NPM_TEST_DEPS: dict[str, str] = {
+    "jest": "Jest",
+    "vitest": "Vitest",
+    "mocha": "Mocha",
+    "cypress": "Cypress",
+    "playwright": "Playwright",
+    "jasmine": "Jasmine",
+    "ava": "Ava",
+    "karma": "Karma",
+}
+
+# Dependency-name → cloud provider hints
+CLOUD_DEP_DEPS: dict[str, str] = {
+    "boto3": "AWS",
+    "botocore": "AWS",
+    "aws-sdk": "AWS",
+    "@aws-sdk/": "AWS",
+    "@azure/": "Azure",
+    "google-cloud-": "Google Cloud",
+    "@google-cloud/": "Google Cloud",
+    "firebase": "Firebase",
+    "firebase-admin": "Firebase",
+    "@supabase/": "Supabase",
+    "netlify": "Netlify",
+    "vercel": "Vercel",
+    "cloudflare": "Cloudflare",
+    "@cloudflare/": "Cloudflare",
+    "heroku": "Heroku",
+}
+
+# Files that should be scanned for dependency-derived evidence
+_MANIFEST_NAMES = {
+    "package.json",
+    "requirements.txt",
+    "requirements-dev.txt",
+    "pyproject.toml",
+    "go.mod",
+    "cargo.toml",
+    "gemfile",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "composer.json",
+    "pubspec.yaml",
 }
 
 
 class FrameworkDetector:
     """Enriches a TechStack with framework, CI, container, and cloud information."""
 
-    def detect(
-        self, tech_stack: TechStack, files: list[FileInfo], project_path: Path
-    ) -> TechStack:
+    def detect(self, tech_stack: TechStack, files: list[FileInfo], project_path: Path) -> TechStack:
         file_names = {f.path.name for f in files}
         relative_paths = {str(f.relative_path) for f in files}
-        file_map = {f.path.name: f for f in files}
 
         frameworks: set[Framework] = set()
+        dbs: set[str] = set()
+        tests: set[str] = set()
+        cloud: set[str] = set()
 
-        # Config-file based detection
+        manifest_names = _MANIFEST_NAMES
+
+        for f in files:
+            if not f.content:
+                continue
+            name_lower = f.path.name.lower()
+            content = f.content
+            content_lower = content.lower()
+
+            # Only scan dependency manifests for dependency-derived evidence
+            is_manifest = name_lower in manifest_names or any(
+                name_lower.endswith(ext)
+                for ext in (
+                    ".txt",
+                    ".toml",
+                    ".json",
+                    ".mod",
+                    ".gradle",
+                    ".kts",
+                    ".xml",
+                    ".yaml",
+                    ".yml",
+                )
+            )
+            if not is_manifest:
+                continue
+
+            # package.json scanning
+            if name_lower == "package.json":
+                try:
+                    data = json.loads(content)
+                except (json.JSONDecodeError, ValueError):
+                    data = {}
+                deps: dict[str, str] = {}
+                for key in ("dependencies", "devDependencies", "peerDependencies"):
+                    deps.update(data.get(key, {}))
+                for dep_name in deps:
+                    fw = NPM_DEP_MAP.get(dep_name)
+                    if fw:
+                        frameworks.add(fw)
+                    db = NPM_DB_DEPS.get(dep_name)
+                    if db:
+                        dbs.add(db)
+                    test = NPM_TEST_DEPS.get(dep_name)
+                    if test:
+                        tests.add(test)
+                    cp = CLOUD_DEP_DEPS.get(dep_name)
+                    if cp:
+                        cloud.add(cp)
+                continue
+
+            # requirements.txt scanning
+            if name_lower.startswith("requirements") and name_lower.endswith(".txt"):
+                for line in content.splitlines():
+                    pkg = (
+                        line.strip()
+                        .lower()
+                        .split("#", 1)[0]
+                        .split("==")[0]
+                        .split(">=")[0]
+                        .split("[")[0]
+                        .strip()
+                    )
+                    if not pkg:
+                        continue
+                    fw = PY_DEP_MAP.get(pkg)
+                    if fw:
+                        frameworks.add(fw)
+                    db = PYTHON_DB_DEPS.get(pkg)
+                    if db:
+                        dbs.add(db)
+                    test = PYTHON_TEST_DEPS.get(pkg)
+                    if test:
+                        tests.add(test)
+                    cp = CLOUD_DEP_DEPS.get(pkg)
+                    if cp:
+                        cloud.add(cp)
+                continue
+
+            # pyproject.toml scanning (both Poetry and PEP 621 sections)
+            if name_lower == "pyproject.toml":
+                for key, fw in PY_PYPROJECT_MAP.items():
+                    if key in content_lower:
+                        frameworks.add(fw)
+                for dep, db in PYTHON_DB_DEPS.items():
+                    if dep in content_lower:
+                        dbs.add(db)
+                for dep, test in PYTHON_TEST_DEPS.items():
+                    if dep in content_lower:
+                        tests.add(test)
+                for dep, cp in CLOUD_DEP_DEPS.items():
+                    if dep in content_lower:
+                        cloud.add(cp)
+                continue
+
+            # go.mod scanning
+            if name_lower == "go.mod":
+                for mod_path, fw in GO_MOD_MAP.items():
+                    if mod_path in content:
+                        frameworks.add(fw)
+                continue
+
+            # Cargo.toml scanning
+            if name_lower == "cargo.toml":
+                for dep, fw in RUST_DEP_MAP.items():
+                    if dep in content_lower:
+                        frameworks.add(fw)
+                continue
+
+            # Gemfile scanning
+            if name_lower == "gemfile":
+                for gem, fw in RUBY_GEM_MAP.items():
+                    if gem in content_lower:
+                        frameworks.add(fw)
+                continue
+
+            # pom.xml / build.gradle scanning
+            if name_lower in ("pom.xml", "build.gradle", "build.gradle.kts"):
+                for artifact, fw in JVM_DEP_MAP.items():
+                    if artifact in content_lower:
+                        frameworks.add(fw)
+
+        # Config-file based framework detection
         for cfg_file, fws in CONFIG_FILE_MAP.items():
             if cfg_file in file_names:
                 frameworks.update(fws)
 
-        # package.json dependency scanning
-        if "package.json" in file_map:
-            pkg_fw = self._scan_package_json(file_map["package.json"])
-            frameworks.update(pkg_fw)
-
-        # Python requirements.txt scanning
-        for req_file in ("requirements.txt", "requirements-dev.txt", "requirements/base.txt"):
-            if req_file in file_names or any(req_file in rp for rp in relative_paths):
-                for f in files:
-                    if f.path.name == "requirements.txt" and f.content:
-                        py_fw = self._scan_requirements(f.content)
-                        frameworks.update(py_fw)
-                        break
-
-        # pyproject.toml dependency scanning
-        if "pyproject.toml" in file_map:
-            f = file_map["pyproject.toml"]
-            if f.content:
-                for key, fw in PY_PYPROJECT_MAP.items():
-                    if key in f.content.lower():
-                        frameworks.add(fw)
-
-        # go.mod scanning
-        if "go.mod" in file_map:
-            f = file_map["go.mod"]
-            if f.content:
-                for mod_path, fw in GO_MOD_MAP.items():
-                    if mod_path in f.content:
-                        frameworks.add(fw)
-
-        # Cargo.toml scanning
-        if "Cargo.toml" in file_map:
-            f = file_map["Cargo.toml"]
-            if f.content:
-                for dep, fw in RUST_DEP_MAP.items():
-                    if dep in f.content:
-                        frameworks.add(fw)
-
-        # Gemfile scanning
-        if "Gemfile" in file_map:
-            f = file_map["Gemfile"]
-            if f.content:
-                for gem, fw in RUBY_GEM_MAP.items():
-                    if gem in f.content:
-                        frameworks.add(fw)
-
-        # pom.xml / build.gradle scanning
-        for build_file in ("pom.xml", "build.gradle", "build.gradle.kts"):
-            if build_file in file_map:
-                f = file_map[build_file]
-                if f.content:
-                    for artifact, fw in JVM_DEP_MAP.items():
-                        if artifact in f.content.lower():
-                            frameworks.add(fw)
-                    break
-
-        tech_stack.frameworks = list(frameworks)
+        tech_stack.frameworks = sorted(frameworks, key=lambda fw: fw.value)
 
         # CI/CD detection
         ci: set[str] = set()
@@ -263,30 +420,19 @@ class FrameworkDetector:
                 containers.add(name)
         tech_stack.containerization = sorted(containers)
 
-        # Cloud providers
-        cloud: set[str] = set()
+        # Cloud providers: combine file-path patterns with dependency-derived evidence
         for pattern, name in CLOUD_PATTERNS.items():
             if any(pattern in rp for rp in relative_paths) or pattern in file_names:
                 cloud.add(name)
         tech_stack.cloud_providers = sorted(cloud)
 
-        # Testing frameworks
-        tests: set[str] = set()
+        # Testing frameworks: combine config-file patterns with dependency-derived evidence
         for pattern, name in TEST_PATTERNS.items():
             if any(pattern in rp for rp in relative_paths) or pattern in file_names:
                 tests.add(name)
-        # Also check package.json devDependencies
-        if "package.json" in file_map:
-            f = file_map["package.json"]
-            if f.content:
-                content_lower = f.content.lower()
-                for t in ("jest", "vitest", "mocha", "jasmine", "ava", "karma"):
-                    if f'"' + t + '"' in content_lower:
-                        tests.add(t.capitalize())
         tech_stack.testing_frameworks = sorted(tests)
 
-        # Database detection
-        dbs: set[str] = set()
+        # Database detection: combine file-path patterns, env files, and dependency-derived evidence
         for pattern, name in DB_PATTERNS.items():
             if any(pattern in rp for rp in relative_paths) or pattern in file_names:
                 dbs.add(name)

@@ -13,9 +13,8 @@ from __future__ import annotations
 
 import json
 import threading
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 from .eunoia_entities import Event, EventSeverity, EventType, Identifier
 from .identity import IdentityAllocator
@@ -26,8 +25,8 @@ class EventLogger:
 
     def __init__(
         self,
-        log_path: Optional[Path] = None,
-        allocator: Optional[IdentityAllocator] = None,
+        log_path: Path | None = None,
+        allocator: IdentityAllocator | None = None,
     ) -> None:
         self._path = log_path
         self._allocator = allocator or IdentityAllocator()
@@ -42,10 +41,10 @@ class EventLogger:
         self,
         event_type: EventType,
         severity: EventSeverity = EventSeverity.INFO,
-        record_id: Optional[Identifier] = None,
-        session_id: Optional[Identifier] = None,
+        record_id: Identifier | None = None,
+        session_id: Identifier | None = None,
         message: str = "",
-        metadata: Optional[dict[str, object]] = None,
+        metadata: dict[str, object] | None = None,
     ) -> Event:
         """Append an event entry and return it.
 
@@ -62,7 +61,7 @@ class EventLogger:
                 record_id=record_id,
                 session_id=session_id,
                 message=message,
-                occurred_at=datetime.now(timezone.utc),
+                occurred_at=datetime.now(UTC),
                 metadata=metadata or {},
             )
             self._events.append(event)
@@ -92,6 +91,8 @@ class EventLogger:
 
     def _append_to_file(self, event: Event) -> None:
         """Write one JSON line; never truncates or rewrites the file."""
+        if self._path is None:
+            return
         entry = {
             "id": event.id,
             "type": event.event_type.value,
@@ -102,6 +103,6 @@ class EventLogger:
             "occurred_at": event.occurred_at.isoformat(),
             "metadata": event.metadata,
         }
-        self._path.parent.mkdir(parents=True, exist_ok=True)  # type: ignore[union-attr]
+        self._path.parent.mkdir(parents=True, exist_ok=True)
         with open(self._path, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(entry) + "\n")

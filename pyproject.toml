@@ -49,7 +49,7 @@ eunoia = "ai_context_builder.cli:eunoia_group"
 where = ["src"]
 
 [tool.setuptools.package-data]
-ai_context_builder = ["py.typed"]
+ai_context_builder = ["py.typed", "config/config_schema.json"]
 
 [tool.black]
 line-length = 100

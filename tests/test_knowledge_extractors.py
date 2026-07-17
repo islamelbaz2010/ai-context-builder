@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-
-import pytest
 
 from ai_context_builder.application.detectors.doc_detector import DocumentationDetector
 from ai_context_builder.application.knowledge.extractor import (
@@ -20,14 +17,8 @@ from ai_context_builder.domain.entities import (
     ConfidenceLevel,
     DocumentCategory,
     FileInfo,
-    Framework,
-    KnowledgeDocument,
-    Language,
-    PackageManager,
     Project,
-    TechStack,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -123,7 +114,9 @@ class TestDocumentationDetectorV2:
     def test_extracts_title_from_heading(self, tmp_path: Path) -> None:
         f = make_file(tmp_path, "architecture.md", "# System Architecture\n\nDetails here.\n")
         doc = self.detector.detect([f], tmp_path)
-        arch_docs = [kd for kd in doc.knowledge_docs if kd.category == DocumentCategory.ARCHITECTURE]
+        arch_docs = [
+            kd for kd in doc.knowledge_docs if kd.category == DocumentCategory.ARCHITECTURE
+        ]
         assert len(arch_docs) >= 1
         assert "System Architecture" in arch_docs[0].title
 
@@ -380,9 +373,7 @@ class TestKnowledgeExtractor:
         adr_dir = tmp_path / "adr"
         adr_dir.mkdir()
         adr_file = adr_dir / "002-graphql.md"
-        content = (
-            "# Adopt GraphQL\n\n## Status\nProposed\n\n## Decision\nSwitch API to GraphQL.\n"
-        )
+        content = "# Adopt GraphQL\n\n## Status\nProposed\n\n## Decision\nSwitch API to GraphQL.\n"
         adr_file.write_text(content)
         f = FileInfo(
             path=adr_file,
@@ -505,8 +496,6 @@ class TestSummarizeContent:
         assert "Title" in result
 
     def test_headings_preserved(self) -> None:
-        sections = "\n\n".join(
-            f"## Section {i}\n\nContent for section {i}." for i in range(10)
-        )
+        sections = "\n\n".join(f"## Section {i}\n\nContent for section {i}." for i in range(10))
         result = summarize_content(sections, max_chars=500)
         assert "Section" in result

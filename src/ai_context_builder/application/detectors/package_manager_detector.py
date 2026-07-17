@@ -11,7 +11,7 @@ from ...domain.entities import FileInfo, PackageManager, TechStack
 logger = logging.getLogger(__name__)
 
 # Filename → PackageManager (order matters: more specific first)
-FILE_MAP: list[tuple[str, PackageManager]] = [
+FILE_MAP: list[tuple[str, PackageManager | None]] = [
     ("bun.lockb", PackageManager.BUN),
     ("bun.lock", PackageManager.BUN),
     ("pnpm-lock.yaml", PackageManager.PNPM),
@@ -49,9 +49,7 @@ FILE_MAP: list[tuple[str, PackageManager]] = [
 
 
 class PackageManagerDetector:
-    def detect(
-        self, tech_stack: TechStack, files: list[FileInfo], project_path: Path
-    ) -> TechStack:
+    def detect(self, tech_stack: TechStack, files: list[FileInfo], project_path: Path) -> TechStack:
         file_names = {f.path.name for f in files}
         file_map = {f.path.name: f for f in files}
         found: set[PackageManager] = set()

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 from ...config.settings import ScanConfig
@@ -13,7 +12,7 @@ class FileTreeGenerator:
         self._config = config
 
     def generate(self, project_path: Path) -> str:
-        lines: list[str] = [f"# File Tree\n", f"`{project_path.name}/`\n"]
+        lines: list[str] = ["# File Tree\n", f"`{project_path.name}/`\n"]
         self._walk(project_path, project_path, "", lines, depth=0)
         return "\n".join(lines)
 

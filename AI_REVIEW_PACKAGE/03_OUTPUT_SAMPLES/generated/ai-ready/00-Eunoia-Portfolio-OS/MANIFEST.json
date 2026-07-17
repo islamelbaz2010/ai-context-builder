@@ -1,0 +1,193 @@
+{
+  "schema_version": "2.2",
+  "name": "00-Eunoia-Portfolio-OS",
+  "root_path": "/Users/ahmed/Documents/Projects/00-Eunoia-Portfolio-OS",
+  "scanned_at": "2026-07-16T00:50:09.355028+00:00",
+  "scan_duration_seconds": 0.41,
+  "statistics": {
+    "file_count": 26,
+    "total_size_bytes": 889507,
+    "total_size_kb": 868.66,
+    "total_dependencies": 0
+  },
+  "tech_stack": {
+    "primary_language": "Unknown",
+    "languages": [
+      "Unknown"
+    ],
+    "language_file_counts": {},
+    "frameworks": [],
+    "package_managers": [],
+    "testing_frameworks": [],
+    "ci_cd": [],
+    "containerization": [],
+    "cloud_providers": [],
+    "databases": []
+  },
+  "git": {
+    "is_git_repo": true,
+    "current_branch": "master",
+    "remote_url": null,
+    "last_commit_hash": null,
+    "last_commit_message": null,
+    "last_commit_date": null,
+    "total_commits": 0,
+    "contributors": [],
+    "tags": [],
+    "is_dirty": true
+  },
+  "documentation": {
+    "has_readme": true,
+    "readme_file": "README.md",
+    "has_changelog": false,
+    "has_contributing": false,
+    "has_license": false,
+    "architecture_doc_count": 0,
+    "api_doc_count": 0,
+    "other_doc_count": 0,
+    "knowledge_doc_count": 20,
+    "knowledge_categories": [
+      "architecture",
+      "charter",
+      "decision",
+      "glossary",
+      "governance",
+      "readme",
+      "roadmap"
+    ]
+  },
+  "knowledge": {
+    "has_mission": true,
+    "has_vision": true,
+    "has_architecture": true,
+    "has_roadmap": false,
+    "has_decisions": true,
+    "decision_count": 1,
+    "domain_concept_count": 140,
+    "confidence": "High"
+  },
+  "dependencies": [],
+  "important_files": [
+    {
+      "path": "EPOS_CONCEPTUAL_ARCHITECTURE_v1.0.md",
+      "size_bytes": 50411,
+      "lines": 609,
+      "is_binary": false
+    },
+    {
+      "path": "EPOS_MASTER_EXECUTION_PLAN_v1.0.md",
+      "size_bytes": 21897,
+      "lines": 397,
+      "is_binary": false
+    },
+    {
+      "path": "reviews/EPOS_ARCHITECTURE_REVIEW_V2.md",
+      "size_bytes": 64051,
+      "lines": 1052,
+      "is_binary": false
+    },
+    {
+      "path": "CHARTER_CHANGELOG_v1.1.md",
+      "size_bytes": 8156,
+      "lines": 121,
+      "is_binary": false
+    },
+    {
+      "path": "EPOS_GOVERNANCE_CHARTER_AMENDMENT_1.md",
+      "size_bytes": 10735,
+      "lines": 163,
+      "is_binary": false
+    },
+    {
+      "path": "governance/GOVERNANCE_DECISION_MATRIX.md",
+      "size_bytes": 19918,
+      "lines": 299,
+      "is_binary": false
+    },
+    {
+      "path": "EPOS_GOVERNANCE_CHARTER_v1.0.md",
+      "size_bytes": 91243,
+      "lines": 1342,
+      "is_binary": false
+    },
+    {
+      "path": "EPOS_GOVERNANCE_CHARTER_v1.1.md",
+      "size_bytes": 96089,
+      "lines": 1392,
+      "is_binary": false
+    },
+    {
+      "path": "CONSTITUTION_CHANGELOG_v1.1.md",
+      "size_bytes": 35907,
+      "lines": 607,
+      "is_binary": false
+    },
+    {
+      "path": "CONSTITUTION_CHANGELOG_v1.2.md",
+      "size_bytes": 5062,
+      "lines": 108,
+      "is_binary": false
+    },
+    {
+      "path": "CONSTITUTION_REPAIR_REPORT.md",
+      "size_bytes": 19537,
+      "lines": 282,
+      "is_binary": false
+    },
+    {
+      "path": "EPOS_CONSTITUTION.md",
+      "size_bytes": 33239,
+      "lines": 472,
+      "is_binary": false
+    },
+    {
+      "path": "EPOS_CONSTITUTIONAL_AMENDMENT_1.md",
+      "size_bytes": 11709,
+      "lines": 162,
+      "is_binary": false
+    },
+    {
+      "path": "EPOS_CONSTITUTION_v1.1.md",
+      "size_bytes": 44768,
+      "lines": 563,
+      "is_binary": false
+    },
+    {
+      "path": "EPOS_CONSTITUTION_v1.2.md",
+      "size_bytes": 45935,
+      "lines": 572,
+      "is_binary": false
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 0,
+      "lines": 1,
+      "is_binary": false
+    },
+    {
+      "path": "governance/GOVERNANCE_REVIEW.md",
+      "size_bytes": 36538,
+      "lines": 503,
+      "is_binary": false
+    },
+    {
+      "path": "governance/GOVERNANCE_TRACEABILITY.md",
+      "size_bytes": 43679,
+      "lines": 848,
+      "is_binary": false
+    },
+    {
+      "path": "reviews/EPOS_CONSTITUTION_STRESS_TEST.md",
+      "size_bytes": 63338,
+      "lines": 883,
+      "is_binary": false
+    },
+    {
+      "path": "governance/GOVERNANCE_GLOSSARY.md",
+      "size_bytes": 34906,
+      "lines": 590,
+      "is_binary": false
+    }
+  ],
+  "errors": []
+}

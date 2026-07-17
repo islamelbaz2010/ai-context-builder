@@ -8,18 +8,13 @@ maximum signal-to-noise ratio.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from ...domain.entities import (
     DecisionRecord,
-    DocumentCategory,
-    DomainConcept,
-    Evidence,
     KnowledgeDocument,
     Project,
-    TechStack,
 )
 
 
@@ -60,7 +55,7 @@ class ClaudeProjectReadyGenerator:
     # ------------------------------------------------------------------
 
     def _now(self) -> str:
-        return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        return datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     def _header(self, title: str, scan_root: Path | None = None) -> str:
         lines = [
@@ -156,15 +151,9 @@ class ClaudeProjectReadyGenerator:
         lines = [self._header("Company Overview", scan_root)]
 
         all_missions = [
-            p.knowledge_context.mission
-            for p in projects
-            if p.knowledge_context.mission
+            p.knowledge_context.mission for p in projects if p.knowledge_context.mission
         ]
-        all_visions = [
-            p.knowledge_context.vision
-            for p in projects
-            if p.knowledge_context.vision
-        ]
+        all_visions = [p.knowledge_context.vision for p in projects if p.knowledge_context.vision]
         all_business = [
             p.knowledge_context.business_overview
             for p in projects
@@ -208,11 +197,29 @@ class ClaudeProjectReadyGenerator:
         for p in projects:
             ts = p.tech_stack
             fws = {f.value for f in ts.frameworks}
-            if any(fw in fws for fw in ("React", "Vue", "Angular", "Next.js", "Nuxt", "Svelte", "Astro")):
+            if any(
+                fw in fws
+                for fw in ("React", "Vue", "Angular", "Next.js", "Nuxt", "Svelte", "Astro")
+            ):
                 areas["Frontend / Web"].add(p.name)
             if any(fw in fws for fw in ("React Native", "Flutter", "Expo")):
                 areas["Mobile"].add(p.name)
-            if any(fw in fws for fw in ("Express", "NestJS", "Fastify", "Django", "FastAPI", "Flask", "Gin", "Echo", "Fiber", "Actix", "Axum")):
+            if any(
+                fw in fws
+                for fw in (
+                    "Express",
+                    "NestJS",
+                    "Fastify",
+                    "Django",
+                    "FastAPI",
+                    "Flask",
+                    "Gin",
+                    "Echo",
+                    "Fiber",
+                    "Actix",
+                    "Axum",
+                )
+            ):
                 areas["Backend / API"].add(p.name)
             if ts.databases:
                 areas["Data Layer"].add(p.name)
@@ -477,7 +484,7 @@ class ClaudeProjectReadyGenerator:
             "",
             "## Ask Claude",
             "",
-            "Begin with: \"Summarize the workspace and identify the most critical project to focus on.\"",
+            'Begin with: "Summarize the workspace and identify the most critical project to focus on."',
             "",
         ]
         return "\n".join(lines)
@@ -555,15 +562,17 @@ Optimized order for uploading these documents into a Claude Project.
         for p in projects:
             if p.tech_stack.primary_language:
                 langs.add(p.tech_stack.primary_language.value)
-            for l in p.tech_stack.languages:
-                langs.add(l.value)
+            for lang in p.tech_stack.languages:
+                langs.add(lang.value)
         return langs
 
     def _frameworks(self, projects: list[Project]) -> set[str]:
         return {f.value for p in projects for f in p.tech_stack.frameworks}
 
     def _documented_count(self, projects: list[Project]) -> int:
-        return sum(1 for p in projects if p.documentation.readme_path or p.documentation.knowledge_docs)
+        return sum(
+            1 for p in projects if p.documentation.readme_path or p.documentation.knowledge_docs
+        )
 
     def _health_score(self, p: Project) -> int:
         score = 0

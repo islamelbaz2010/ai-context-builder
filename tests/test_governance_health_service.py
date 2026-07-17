@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
 from ai_context_builder.application.services.governance_health_service import (
     GovernanceHealthScoreService,
 )

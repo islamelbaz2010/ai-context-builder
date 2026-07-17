@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import datetime
 
-from ...domain.entities import ConfidenceLevel, Framework, Language, Project
+from ...domain.entities import ConfidenceLevel, Project
 
 _CONF_BADGE = {
     ConfidenceLevel.HIGH: "🟢 High",
@@ -16,9 +16,7 @@ _CONF_BADGE = {
 
 
 class CrossProjectMapGenerator:
-    def generate(
-        self, projects: list[Project], scan_root: str, generated_at: datetime
-    ) -> str:
+    def generate(self, projects: list[Project], scan_root: str, generated_at: datetime) -> str:
         lines: list[str] = [
             "# Cross-Project Intelligence Map",
             "",
@@ -54,22 +52,18 @@ class CrossProjectMapGenerator:
 
         # Collect all unique languages
         all_langs: list[str] = sorted(
-            {
-                lang.value
-                for p in projects
-                for lang in p.tech_stack.languages
-            }
+            {lang.value for p in projects for lang in p.tech_stack.languages}
         )
-        all_fws: list[str] = sorted(
-            {fw.value for p in projects for fw in p.tech_stack.frameworks}
-        )[:10]  # cap at 10 frameworks
+        all_fws: list[str] = sorted({fw.value for p in projects for fw in p.tech_stack.frameworks})[
+            :10
+        ]  # cap at 10 frameworks
 
         if all_langs:
             header = "| Project | " + " | ".join(all_langs) + " |"
             sep = "| --- |" + " --- |" * len(all_langs)
             lines += [header, sep]
             for proj in sorted(projects, key=lambda p: p.name.lower()):
-                proj_langs = {l.value for l in proj.tech_stack.languages}
+                proj_langs = {lang.value for lang in proj.tech_stack.languages}
                 row = f"| {proj.name} |"
                 for lang in all_langs:
                     row += " ✓ |" if lang in proj_langs else " — |"
@@ -116,20 +110,20 @@ class CrossProjectMapGenerator:
 
         if shared_langs:
             lines.append("**Shared Languages:**\n")
-            for lang, projs in sorted(shared_langs.items(), key=lambda x: -len(x[1])):
-                lines.append(f"- **{lang}**: {', '.join(sorted(projs))}")
+            for lang_name, projs in sorted(shared_langs.items(), key=lambda x: -len(x[1])):
+                lines.append(f"- **{lang_name}**: {', '.join(sorted(projs))}")
             lines.append("")
 
         if shared_fws:
             lines.append("**Shared Frameworks:**\n")
-            for fw, projs in sorted(shared_fws.items(), key=lambda x: -len(x[1])):
-                lines.append(f"- **{fw}**: {', '.join(sorted(projs))}")
+            for fw_name, projs in sorted(shared_fws.items(), key=lambda x: -len(x[1])):
+                lines.append(f"- **{fw_name}**: {', '.join(sorted(projs))}")
             lines.append("")
 
         if shared_dbs:
             lines.append("**Shared Databases:**\n")
-            for db, projs in sorted(shared_dbs.items(), key=lambda x: -len(x[1])):
-                lines.append(f"- **{db}**: {', '.join(sorted(projs))}")
+            for db_name, projs in sorted(shared_dbs.items(), key=lambda x: -len(x[1])):
+                lines.append(f"- **{db_name}**: {', '.join(sorted(projs))}")
             lines.append("")
 
         if not shared_langs and not shared_fws and not shared_dbs:
@@ -162,7 +156,9 @@ class CrossProjectMapGenerator:
                 lines.append(f"| **{term}** | {', '.join(sorted(projs))} | Shared concept |")
             lines.append("")
         else:
-            lines.append("_No shared terminology detected. Projects may use different vocabularies._\n")
+            lines.append(
+                "_No shared terminology detected. Projects may use different vocabularies._\n"
+            )
 
         return lines
 
@@ -187,8 +183,8 @@ class CrossProjectMapGenerator:
                 "| Dependency | Projects | Count |",
                 "| --- | --- | --- |",
             ]
-            for dep, projs in top_shared:
-                lines.append(f"| `{dep}` | {', '.join(sorted(projs))} | {len(projs)} |")
+            for dep_name, projs in top_shared:
+                lines.append(f"| `{dep_name}` | {', '.join(sorted(projs))} | {len(projs)} |")
             lines.append("")
             if len(shared) > 20:
                 lines.append(f"_… and {len(shared) - 20} more shared dependencies._\n")
@@ -209,7 +205,10 @@ class CrossProjectMapGenerator:
 
             if any(fw in fws for fw in ("React", "Vue", "Angular", "Next.js", "Nuxt", "Svelte")):
                 pattern_projects["Frontend / SPA"].append(proj.name)
-            if any(fw in fws for fw in ("Express", "FastAPI", "Django", "Flask", "Gin", "NestJS", "Rails")):
+            if any(
+                fw in fws
+                for fw in ("Express", "FastAPI", "Django", "Flask", "Gin", "NestJS", "Rails")
+            ):
                 pattern_projects["API / Backend Service"].append(proj.name)
             if "React Native" in fws or "Flutter" in fws or "Expo" in fws:
                 pattern_projects["Mobile Application"].append(proj.name)
@@ -245,7 +244,7 @@ class CrossProjectMapGenerator:
         for proj in sorted(projects, key=lambda p: p.name.lower()):
             doc = proj.documentation
             kc = proj.knowledge_context
-            cats = {kd.category.value for kd in doc.knowledge_docs}
+            {kd.category.value for kd in doc.knowledge_docs}
 
             has_vision = "✓" if (kc.mission or kc.vision) else "—"
             has_arch = "✓" if kc.architecture_overview else "—"
@@ -254,13 +253,15 @@ class CrossProjectMapGenerator:
             has_glossary = "✓" if any(c.kind == "term" for c in kc.domain_concepts) else "—"
             doc_count = len(doc.knowledge_docs)
 
-            score = sum([
-                has_vision == "✓",
-                has_arch == "✓",
-                has_roadmap == "✓",
-                has_decisions == "✓",
-                has_glossary == "✓",
-            ])
+            score = sum(
+                [
+                    has_vision == "✓",
+                    has_arch == "✓",
+                    has_roadmap == "✓",
+                    has_decisions == "✓",
+                    has_glossary == "✓",
+                ]
+            )
             score_pct = f"{score * 20}%"
 
             lines.append(
@@ -286,19 +287,18 @@ class CrossProjectMapGenerator:
         if len(lang_map) > 2 and len(projects) >= 3:
             langs_used = [k for k in lang_map if k is not None]
             issues.append(
-                f"Multiple primary languages in use: {', '.join(str(l) for l in langs_used)}. "
+                f"Multiple primary languages in use: {', '.join(str(lang) for lang in langs_used)}. "
                 "Ensure this is intentional (polyglot) vs fragmentation."
             )
 
         # Projects with no documentation
         undocumented = [
-            p.name for p in projects
+            p.name
+            for p in projects
             if not p.documentation.readme_path and not p.documentation.knowledge_docs
         ]
         if undocumented:
-            issues.append(
-                f"Projects with no documentation: {', '.join(undocumented)}"
-            )
+            issues.append(f"Projects with no documentation: {', '.join(undocumented)}")
 
         # Term conflicts: same term with different descriptions across projects
         term_descriptions: dict[str, list[tuple[str, str]]] = defaultdict(list)
@@ -315,8 +315,7 @@ class CrossProjectMapGenerator:
                 if len(set(descs)) > 1:  # descriptions differ
                     proj_names = [e[0] for e in entries]
                     issues.append(
-                        f"Term `{term}` has different descriptions in: "
-                        f"{', '.join(proj_names)}"
+                        f"Term `{term}` has different descriptions in: " f"{', '.join(proj_names)}"
                     )
 
         if issues:

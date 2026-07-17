@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 import yaml
-
 from ai_context_builder.application.services.prepublish_pipeline import PrepublishPipeline
 from ai_context_builder.domain.eunoia_entities import EventType
 from ai_context_builder.domain.events import EventLogger

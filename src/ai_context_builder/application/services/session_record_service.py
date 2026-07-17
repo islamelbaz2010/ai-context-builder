@@ -7,9 +7,9 @@ update_session rather than write_proposal.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ...domain.eunoia_entities import RecordStatus, SessionRecord
 from ...domain.identity import IdentityAllocator
@@ -27,12 +27,12 @@ class SessionRecordService:
     def open_session(
         self,
         trust_domain: str = "public",
-        metadata: Optional[dict[str, Any]] = None,
+        metadata: dict[str, Any] | None = None,
         body: str = "",
     ) -> tuple[SessionRecord, Path, ValidationResult]:
         """Create a new open session record."""
         record_id = self._allocator.allocate_ses()
-        opened_at = datetime.now(timezone.utc).isoformat()
+        opened_at = datetime.now(UTC).isoformat()
         fm: dict[str, Any] = {
             "id": record_id,
             "status": "open",
@@ -58,10 +58,10 @@ class SessionRecordService:
             raise FileNotFoundError(f"Session not found: {record_id}")
         fm, existing_body = self._store.read(path)
         fm["status"] = "closed"
-        fm["closed_at"] = datetime.now(timezone.utc).isoformat()
+        fm["closed_at"] = datetime.now(UTC).isoformat()
         return self._store.update_session(record_id, fm, body or existing_body)
 
-    def get(self, record_id: str) -> Optional[tuple[dict[str, Any], str]]:
+    def get(self, record_id: str) -> tuple[dict[str, Any], str] | None:
         """Return ``(frontmatter, body)`` for a session record, or ``None``."""
         path = self._store.find_by_id(record_id)
         if path is None:

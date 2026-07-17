@@ -7,6 +7,7 @@ per-workspace governance health score and markdown report.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,6 +22,8 @@ from .canonical_service import CanonicalObjectService
 from .prepublish_pipeline import PrepublishPipeline
 from .reference_integrity_service import ReferenceIntegrityService
 from .review_service import ReviewService
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -126,7 +129,15 @@ class GovernanceHealthScoreService:
             for path in directory.rglob("*.md"):
                 try:
                     fm, _ = self._store.read(path)
-                except Exception:
+                except Exception as exc:
+                    logger.warning("Cannot read record %s for health score: %s", path, exc)
+                    if self._event_logger is not None:
+                        self._event_logger.log(
+                            EventType.ACCESS_DENIED,
+                            severity=EventSeverity.WARNING,
+                            message=f"Cannot read record {path}: {exc}",
+                            metadata={"path": str(path)},
+                        )
                     continue
                 record_id = str(fm.get("id", ""))
                 if not record_id:
@@ -146,7 +157,15 @@ class GovernanceHealthScoreService:
             for path in directory.glob("REG-*.md"):
                 try:
                     fm, _ = self._store.read(path)
-                except Exception:
+                except Exception as exc:
+                    logger.warning("Cannot read registry record %s: %s", path, exc)
+                    if self._event_logger is not None:
+                        self._event_logger.log(
+                            EventType.ACCESS_DENIED,
+                            severity=EventSeverity.WARNING,
+                            message=f"Cannot read registry record {path}: {exc}",
+                            metadata={"path": str(path)},
+                        )
                     continue
                 records.append(fm)
 

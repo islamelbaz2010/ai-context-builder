@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timezone
+import threading
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Iterator, Optional
 
 import chardet
 import pathspec
+from pathspec.pattern import Pattern
 
 from ..config.settings import ScanConfig
 from ..domain.entities import FileInfo
@@ -21,61 +23,150 @@ logger = logging.getLogger(__name__)
 # Extensions that are almost certainly plain text
 TEXT_EXTENSIONS: frozenset[str] = frozenset(
     {
-        ".py", ".pyi", ".pyx",
-        ".js", ".mjs", ".cjs", ".jsx",
-        ".ts", ".tsx", ".d.ts",
-        ".java", ".kt", ".kts", ".groovy",
+        ".py",
+        ".pyi",
+        ".pyx",
+        ".js",
+        ".mjs",
+        ".cjs",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".d.ts",
+        ".java",
+        ".kt",
+        ".kts",
+        ".groovy",
         ".go",
         ".rs",
-        ".rb", ".rake",
+        ".rb",
+        ".rake",
         ".php",
-        ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp",
+        ".c",
+        ".cc",
+        ".cpp",
+        ".cxx",
+        ".h",
+        ".hh",
+        ".hpp",
         ".cs",
         ".swift",
         ".dart",
         ".scala",
-        ".ex", ".exs",
+        ".ex",
+        ".exs",
         ".hs",
-        ".r", ".R",
+        ".r",
+        ".R",
         ".lua",
         ".vim",
-        ".html", ".htm", ".xhtml",
-        ".css", ".scss", ".sass", ".less",
-        ".vue", ".svelte",
-        ".json", ".jsonc", ".json5",
-        ".yaml", ".yml",
+        ".html",
+        ".htm",
+        ".xhtml",
+        ".css",
+        ".scss",
+        ".sass",
+        ".less",
+        ".vue",
+        ".svelte",
+        ".json",
+        ".jsonc",
+        ".json5",
+        ".yaml",
+        ".yml",
         ".toml",
-        ".xml", ".xsl", ".xsd", ".dtd",
-        ".md", ".mdx", ".markdown",
-        ".txt", ".rst", ".adoc",
-        ".sh", ".bash", ".zsh", ".fish", ".ps1", ".bat", ".cmd",
+        ".xml",
+        ".xsl",
+        ".xsd",
+        ".dtd",
+        ".md",
+        ".mdx",
+        ".markdown",
+        ".txt",
+        ".rst",
+        ".adoc",
+        ".sh",
+        ".bash",
+        ".zsh",
+        ".fish",
+        ".ps1",
+        ".bat",
+        ".cmd",
         ".sql",
-        ".graphql", ".gql",
+        ".graphql",
+        ".gql",
         ".proto",
-        ".tf", ".hcl",
+        ".tf",
+        ".hcl",
         ".lock",
-        ".cfg", ".ini", ".conf", ".properties",
-        ".env", ".env.example", ".env.template",
-        ".gitignore", ".gitattributes", ".editorconfig",
+        ".cfg",
+        ".ini",
+        ".conf",
+        ".properties",
+        ".env",
+        ".env.example",
+        ".env.template",
+        ".gitignore",
+        ".gitattributes",
+        ".editorconfig",
         ".dockerfile",
         ".makefile",
-        ".mod", ".sum",  # Go modules
-        ".csproj", ".fsproj", ".vbproj",  # .NET
+        ".mod",
+        ".sum",  # Go modules
+        ".csproj",
+        ".fsproj",
+        ".vbproj",  # .NET
     }
 )
 
 BINARY_EXTENSIONS: frozenset[str] = frozenset(
     {
-        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp", ".avif",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".bmp",
+        ".ico",
+        ".webp",
+        ".avif",
         ".svg",
-        ".pdf", ".docx", ".xlsx", ".pptx", ".odt",
-        ".mp3", ".mp4", ".wav", ".avi", ".mov", ".mkv", ".webm",
-        ".zip", ".tar", ".gz", ".bz2", ".xz", ".7z", ".rar",
-        ".exe", ".dll", ".so", ".dylib",
-        ".class", ".pyc", ".pyo",
-        ".woff", ".woff2", ".ttf", ".eot", ".otf",
-        ".sqlite", ".db", ".dat",
-        ".bin", ".o", ".a",
+        ".pdf",
+        ".docx",
+        ".xlsx",
+        ".pptx",
+        ".odt",
+        ".mp3",
+        ".mp4",
+        ".wav",
+        ".avi",
+        ".mov",
+        ".mkv",
+        ".webm",
+        ".zip",
+        ".tar",
+        ".gz",
+        ".bz2",
+        ".xz",
+        ".7z",
+        ".rar",
+        ".exe",
+        ".dll",
+        ".so",
+        ".dylib",
+        ".class",
+        ".pyc",
+        ".pyo",
+        ".woff",
+        ".woff2",
+        ".ttf",
+        ".eot",
+        ".otf",
+        ".sqlite",
+        ".db",
+        ".dat",
+        ".bin",
+        ".o",
+        ".a",
     }
 )
 
@@ -114,20 +205,21 @@ _CHUNK_READ_MULTIPLIER = 4
 class FileSystemReader(IFileSystemReader):
     def __init__(self, config: ScanConfig) -> None:
         self._config = config
-        self._spec: Optional[pathspec.PathSpec] = None
-        self._ptr_seq: int = 0  # EXE-020: sequential counter for chunk Pointer IDs
+        self._spec: pathspec.PathSpec[Pattern] | None = None
+        # EXE-020: per-thread counter so parallel workers do not share mutable state
+        self._ptr_local = threading.local()
 
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
 
     @property
-    def _ignore_spec(self) -> pathspec.PathSpec:
-        if self._spec is None:
-            self._spec = pathspec.PathSpec.from_lines(
-                "gitwildmatch", self._config.ignore_file_patterns
-            )
-        return self._spec
+    def _ignore_spec(self) -> pathspec.PathSpec[Pattern]:
+        spec = self._spec
+        if spec is None:
+            spec = pathspec.PathSpec.from_lines("gitwildmatch", self._config.ignore_file_patterns)
+            self._spec = spec
+        return spec
 
     def _should_ignore_dir(self, name: str) -> bool:
         if name in self._config.ignore_dirs:
@@ -191,11 +283,7 @@ class FileSystemReader(IFileSystemReader):
             current = Path(dirpath)
 
             # Prune directories in-place so os.walk doesn't descend into them
-            dirnames[:] = [
-                d
-                for d in dirnames
-                if not self._should_ignore_dir(d)
-            ]
+            dirnames[:] = [d for d in dirnames if not self._should_ignore_dir(d)]
             dirnames.sort()
 
             for filename in sorted(filenames):
@@ -209,9 +297,7 @@ class FileSystemReader(IFileSystemReader):
                 except Exception as exc:
                     logger.debug("Skipping %s: %s", file_path, exc)
 
-    def read_file_info(
-        self, path: Path, root: Path, max_size_kb: int = 500
-    ) -> Optional[FileInfo]:
+    def read_file_info(self, path: Path, root: Path, max_size_kb: int = 500) -> FileInfo | None:
         """Return FileInfo for *path*.  Returns None on unrecoverable error."""
         try:
             stat = path.stat()
@@ -228,7 +314,7 @@ class FileSystemReader(IFileSystemReader):
             relative = Path(path.name)
 
         is_binary = ext in BINARY_EXTENSIONS
-        content: Optional[str] = None
+        content: str | None = None
         line_count = 0
 
         chunks: list[str] = []
@@ -259,9 +345,7 @@ class FileSystemReader(IFileSystemReader):
                     encoding = detected.get("encoding") or "latin-1"
                     full_text = raw.decode(encoding, errors="replace")
                 line_count = full_text.count("\n") + 1
-                chunks, chunk_pointers = self._make_chunk_pointers(
-                    full_text, str(relative)
-                )
+                chunks, chunk_pointers = self._make_chunk_pointers(full_text, str(relative))
             except OSError as exc:
                 logger.debug("Cannot read %s for chunking: %s", path, exc)
 
@@ -282,15 +366,16 @@ class FileSystemReader(IFileSystemReader):
     ) -> tuple[list[str], list[Pointer]]:
         """Split *text* into _CHUNK_LINES-line chunks and create Pointer records (EXE-020)."""
         lines = text.splitlines()
-        date_prefix = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        date_prefix = datetime.now(UTC).strftime("%Y-%m-%d")
         result_chunks: list[str] = []
         result_ptrs: list[Pointer] = []
+        seq: int = getattr(self._ptr_local, "seq", 0)
         for start in range(0, len(lines), _CHUNK_LINES):
             end = min(start + _CHUNK_LINES, len(lines))
             chunk_text = "\n".join(lines[start:end])
             result_chunks.append(chunk_text)
-            self._ptr_seq += 1
-            ptr_id = f"PTR-{date_prefix}-{self._ptr_seq:03d}"
+            seq += 1
+            ptr_id = f"PTR-{date_prefix}-{seq:03d}"
             result_ptrs.append(
                 Pointer(
                     id=ptr_id,
@@ -298,4 +383,5 @@ class FileSystemReader(IFileSystemReader):
                     line_range=f"{start + 1}-{end}",
                 )
             )
+        self._ptr_local.seq = seq
         return result_chunks, result_ptrs

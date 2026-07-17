@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
-import pytest
+from datetime import UTC, datetime
 
 from ai_context_builder.domain.eunoia_entities import (
     AuthorityTier,
@@ -20,7 +18,6 @@ from ai_context_builder.domain.eunoia_entities import (
     RegistryEntityType,
     SessionRecord,
 )
-
 
 # ---------------------------------------------------------------------------
 # RecordStatus
@@ -221,7 +218,7 @@ def test_session_record_defaults() -> None:
 def test_session_record_close() -> None:
     ses = SessionRecord(id="SES-2026-07-16-001")
     ses.status = "closed"
-    ses.closed_at = datetime.now(timezone.utc)
+    ses.closed_at = datetime.now(UTC)
     assert ses.status == "closed"
     assert ses.closed_at is not None
 

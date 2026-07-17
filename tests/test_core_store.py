@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from ai_context_builder.infrastructure.core_store import (
     CoreRecordStore,
     ValidationGate,
@@ -14,7 +13,6 @@ from ai_context_builder.infrastructure.core_store import (
     _parse_frontmatter,
     _render_record,
 )
-
 
 # ---------------------------------------------------------------------------
 # Frontmatter helpers
@@ -101,7 +99,11 @@ class TestValidationGate:
     def test_valid_dl_record(self) -> None:
         result = self.gate.validate(
             "DL-2026-07-16-0001",
-            {"status": "PROPOSED", "trust_domain": "internal", "evidence_ids": ["KB-2026-07-16-001"]},
+            {
+                "status": "PROPOSED",
+                "trust_domain": "internal",
+                "evidence_ids": ["KB-2026-07-16-001"],
+            },
         )
         assert result.valid is True
 

@@ -7,7 +7,6 @@ from typing import Any
 
 import pytest
 import yaml
-
 from ai_context_builder.application.services.decision_log_service import DecisionLogService
 from ai_context_builder.application.services.evidence_bridge import (
     EvidenceBridge,

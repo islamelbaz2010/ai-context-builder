@@ -32,8 +32,8 @@ class EvidenceIndexGenerator:
         lines += [
             "## EPOS Proposal Metadata",
             "",
-            f"| Field | Value |",
-            f"| --- | --- |",
+            "| Field | Value |",
+            "| --- | --- |",
             f"| proposed_by | `{tag.proposed_by}` |",
             f"| proposed_by_role | `{tag.proposed_by_role}` |",
             f"| proposed_authority_tier | `{tag.proposed_authority_tier}` |",
@@ -82,8 +82,15 @@ class EvidenceIndexGenerator:
             by_category[ev.category or "general"].append(ev)
 
         category_order = [
-            "mission", "vision", "business", "architecture",
-            "status", "priority", "decision", "risk", "general",
+            "mission",
+            "vision",
+            "business",
+            "architecture",
+            "status",
+            "priority",
+            "decision",
+            "risk",
+            "general",
         ]
 
         for cat in category_order:
@@ -101,8 +108,8 @@ class EvidenceIndexGenerator:
                     stmt += " …"
                 source_short = ev.source_path.split("/")[-1] if ev.source_path else "—"
                 ptr = f"`{ev.pointer_id}`" if ev.pointer_id else "—"
-                conf = _CONF_BADGE.get(ev.confidence, ev.confidence.value)
-                lines.append(f"| {stmt} | `{source_short}` | {ptr} | {conf} |")
+                badge = _CONF_BADGE.get(ev.confidence, ev.confidence.value)
+                lines.append(f"| {stmt} | `{source_short}` | {ptr} | {badge} |")
             if len(entries) > 20:
                 lines.append(f"| _… {len(entries) - 20} more entries_ | | |")
             lines.append("")
@@ -113,8 +120,8 @@ class EvidenceIndexGenerator:
                 continue
             lines += [f"## {cat.title()}", ""]
             for ev in entries[:10]:
-                conf = _CONF_BADGE.get(ev.confidence, ev.confidence.value)
-                lines.append(f"- {ev.statement[:100]} — `{ev.source_path}` ({conf})")
+                badge = _CONF_BADGE.get(ev.confidence, ev.confidence.value)
+                lines.append(f"- {ev.statement[:100]} — `{ev.source_path}` ({badge})")
             lines.append("")
 
         # Source files used

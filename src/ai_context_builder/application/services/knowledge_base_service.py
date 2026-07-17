@@ -6,12 +6,17 @@ Thin wrapper over ``CoreRecordStore`` for ``KB-*`` records.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ...domain.entities import ConfidenceLevel
 from ...domain.eunoia_entities import KnowledgeEntry, RecordStatus
 from ...domain.identity import IdentityAllocator
-from ...infrastructure.core_store import CoreRecordStore, ValidationGate, ValidationResult, _render_record
+from ...infrastructure.core_store import (
+    CoreRecordStore,
+    ValidationGate,
+    ValidationResult,
+    _render_record,
+)
 
 
 class KnowledgeBaseService:
@@ -28,9 +33,9 @@ class KnowledgeBaseService:
         name: str,
         trust_domain: str = "public",
         confidence: ConfidenceLevel = ConfidenceLevel.SPECULATIVE,
-        source: Optional[str] = None,
-        evidence_ids: Optional[list[str]] = None,
-        canonical_id: Optional[str] = None,
+        source: str | None = None,
+        evidence_ids: list[str] | None = None,
+        canonical_id: str | None = None,
         body: str = "",
     ) -> tuple[KnowledgeEntry, Path, ValidationResult]:
         """Create a PROPOSED knowledge entry and write it to the store."""
@@ -64,7 +69,7 @@ class KnowledgeBaseService:
         )
         return entry, path, result
 
-    def get(self, record_id: str) -> Optional[tuple[dict[str, Any], str]]:
+    def get(self, record_id: str) -> tuple[dict[str, Any], str] | None:
         """Return ``(frontmatter, body)`` for a knowledge entry, or ``None``."""
         path = self._store.find_by_id(record_id)
         if path is None:

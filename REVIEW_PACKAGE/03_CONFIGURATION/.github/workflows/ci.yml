@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint with ruff
+        run: ruff check src/ai_context_builder tests
+
+      - name: Format check with black
+        run: black --check src/ai_context_builder tests
+
+      - name: Type check with mypy
+        run: mypy src/ai_context_builder
+
+      - name: pytest
+        run: pytest tests -v --tb=short
+
+      - name: Regression
+        run: python scripts/run_regression.py --workers 2
+
+      - name: Golden Output Comparison
+        run: python scripts/run_regression.py --workers 2
+
+      - name: Benchmarks
+        run: |
+          python -m benchmarks.benchmark_scan
+          python -m benchmarks.benchmark_extraction
+          python -m benchmarks.benchmark_export
+
+      - name: Summary Report
+        run: python scripts/ci_summary.py
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-reports-${{ matrix.python-version }}
+          path: |
+            tests/regression_report.md
+            tests/benchmark_results/*.json
+            tests/CI_SUMMARY.md
+            ai_context_builder.log

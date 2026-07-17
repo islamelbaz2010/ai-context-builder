@@ -7,17 +7,20 @@ KB-* record, and mark duplicates with canonical_id and duplicate_of.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ...domain.eunoia_entities import EventSeverity, EventType
 from ...domain.entities import ConfidenceLevel
+from ...domain.eunoia_entities import EventSeverity, EventType
 from ...domain.events import EventLogger
 from ...domain.identity import IdentityAllocator
 from ...infrastructure.core_store import CoreRecordStore, _render_record
 from .knowledge_base_service import KnowledgeBaseService
+
+logger = logging.getLogger(__name__)
 
 
 def _normalize_name(name: str) -> str:
@@ -85,7 +88,15 @@ class CanonicalObjectService:
             for path in directory.glob("KB-*.md"):
                 try:
                     fm, body = self._store.read(path)
-                except Exception:
+                except Exception as exc:
+                    logger.warning("Cannot read KB record %s: %s", path, exc)
+                    if self._event_logger is not None:
+                        self._event_logger.log(
+                            EventType.ACCESS_DENIED,
+                            severity=EventSeverity.WARNING,
+                            message=f"Cannot read KB record {path}: {exc}",
+                            metadata={"path": str(path)},
+                        )
                     continue
                 record_id = str(fm.get("id", ""))
                 if not record_id:
@@ -327,7 +338,7 @@ class CanonicalObjectService:
         lines = [
             f"# Canonical Objects — {now.strftime('%Y-%m-%d %H:%M UTC')}",
             "",
-            f"## Summary",
+            "## Summary",
             "",
             f"- **Duplicate groups detected:** {len(groups)}",
             "",

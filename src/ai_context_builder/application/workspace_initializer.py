@@ -25,7 +25,6 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from ..config.settings import Settings
 from ..infrastructure.core_store import CoreRecordStore
@@ -51,19 +50,19 @@ class InitResult:
     workspace_root: Path
     directories_created: list[Path]
     already_existed: bool
-    config_path: Optional[Path]
+    config_path: Path | None
 
 
 class WorkspaceInitializer:
     """Creates the EPOS workspace directory structure."""
 
-    def __init__(self, settings: Optional[Settings] = None) -> None:
+    def __init__(self, settings: Settings | None = None) -> None:
         self._settings = settings or Settings()
 
     def init(
         self,
         project_root: Path,
-        eunoia_root: Optional[str] = None,
+        eunoia_root: str | None = None,
         write_config: bool = True,
     ) -> InitResult:
         """Initialise the workspace under *project_root*.
@@ -86,7 +85,7 @@ class WorkspaceInitializer:
                 created.append(d)
                 logger.debug("Created workspace directory: %s", d)
 
-        config_path: Optional[Path] = None
+        config_path: Path | None = None
         if write_config:
             config_path = project_root / "eunoia-config.yaml"
             if not config_path.exists():
@@ -111,7 +110,7 @@ class WorkspaceInitializer:
             config_path=config_path,
         )
 
-    def get_store(self, project_root: Path, eunoia_root: Optional[str] = None) -> CoreRecordStore:
+    def get_store(self, project_root: Path, eunoia_root: str | None = None) -> CoreRecordStore:
         """Return a ``CoreRecordStore`` rooted at the workspace."""
         root_name = eunoia_root or self._settings.workspace.eunoia_root
         return CoreRecordStore(project_root / root_name)

@@ -1,0 +1,52 @@
+[
+  {
+    "elapsed_seconds": 0.5266613919993688,
+    "name": "export",
+    "project": "broken"
+  },
+  {
+    "elapsed_seconds": 0.5500441299991508,
+    "name": "export",
+    "project": "docs-only"
+  },
+  {
+    "elapsed_seconds": 0.5634760249995452,
+    "name": "export",
+    "project": "duplicate"
+  },
+  {
+    "elapsed_seconds": 0.537515699998039,
+    "name": "export",
+    "project": "governance"
+  },
+  {
+    "elapsed_seconds": 0.4242325039995194,
+    "name": "export",
+    "project": "investor-package"
+  },
+  {
+    "elapsed_seconds": 0.546667996000906,
+    "name": "export",
+    "project": "legacy"
+  },
+  {
+    "elapsed_seconds": 0.5490533379997942,
+    "name": "export",
+    "project": "mixed-monorepo"
+  },
+  {
+    "elapsed_seconds": 0.5764476290023595,
+    "name": "export",
+    "project": "nextjs"
+  },
+  {
+    "elapsed_seconds": 0.5683687380005722,
+    "name": "export",
+    "project": "php"
+  },
+  {
+    "elapsed_seconds": 0.6124134739984584,
+    "name": "export",
+    "project": "python"
+  }
+]

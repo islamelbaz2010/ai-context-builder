@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from ai_context_builder.domain.entities import ConfidenceLevel, Evidence
 from ai_context_builder.domain.references import (
     Pointer,
@@ -14,7 +12,6 @@ from ai_context_builder.domain.references import (
     ReferenceType,
     ResolutionResult,
 )
-
 
 # ---------------------------------------------------------------------------
 # ReferenceType
@@ -106,9 +103,7 @@ def test_pointer_url() -> None:
 
 
 def test_extract_lines_range(tmp_path: Path) -> None:
-    (tmp_path / "readme.md").write_text(
-        "line 1\nline 2\nline 3\nline 4\nline 5\n"
-    )
+    (tmp_path / "readme.md").write_text("line 1\nline 2\nline 3\nline 4\nline 5\n")
     resolver = ReferenceResolver(project_root=tmp_path)
     ptr = Pointer(id="PTR-001", path="readme.md", line_range="2-4")
     result = resolver.resolve_pointer(ptr)

@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import pytest
-
 from ai_context_builder.config.settings import Settings
 from ai_context_builder.infrastructure.filesystem import FileSystemReader
 
@@ -22,7 +20,9 @@ def fs_reader() -> FileSystemReader:
 
 
 class TestProjectDiscovery:
-    def test_discovers_single_python_project(self, fs_reader: FileSystemReader, tmp_path: Path) -> None:
+    def test_discovers_single_python_project(
+        self, fs_reader: FileSystemReader, tmp_path: Path
+    ) -> None:
         proj = tmp_path / "my-api"
         proj.mkdir()
         (proj / "main.py").write_text("print('hello')")
@@ -40,7 +40,9 @@ class TestProjectDiscovery:
         found = fs_reader.discover_projects(tmp_path)
         assert len(found) == 3
 
-    def test_does_not_recurse_into_node_modules(self, fs_reader: FileSystemReader, tmp_path: Path) -> None:
+    def test_does_not_recurse_into_node_modules(
+        self, fs_reader: FileSystemReader, tmp_path: Path
+    ) -> None:
         proj = tmp_path / "my-app"
         proj.mkdir()
         (proj / "package.json").write_text('{"name":"my-app"}')

@@ -20,6 +20,7 @@ from ..infrastructure.filesystem import FileSystemReader  # noqa: F401
 from .detectors.dependency_parser import DependencyParser
 from .detectors.framework_detector import FrameworkDetector
 from .detectors.package_manager_detector import PackageManagerDetector
+from .generators.package_utils import classify_repo
 from .knowledge.extractor import KnowledgeExtractor
 from .services.project_proposal_bridge import ProjectProposalBridge
 
@@ -96,6 +97,7 @@ class ProjectScanner:
             self._collect_files(project)
             self._detect_tech_stack(project)
             self._parse_dependencies(project)
+            self._classify_repo(project)
             self._detect_documentation(project)
             self._promote_knowledge_docs_to_important(project)
             self._read_git_info(project)
@@ -154,6 +156,9 @@ class ProjectScanner:
     def _parse_dependencies(self, project: Project) -> None:
         project.dependency_sets = self._dep_parser.parse(project.root_path, project.all_files)
 
+    def _classify_repo(self, project: Project) -> None:
+        project.repo_type, project.repo_type_evidence = classify_repo(project)
+
     def _detect_documentation(self, project: Project) -> None:
         project.documentation = self._doc.detect(project.all_files, project.root_path)
 
@@ -169,6 +174,7 @@ class ProjectScanner:
             self._knowledge_extractor.extract(project)
         except Exception as exc:
             logger.warning("Knowledge extraction failed for %s: %s", project.root_path, exc)
+            project.errors.append(f"Knowledge extraction error: {exc}")
 
     def _emit_proposals(self, project: Project) -> None:
         """Emit KB/DL proposals and the REG-REPO proposal for a project (B-02 / EXE-019)."""

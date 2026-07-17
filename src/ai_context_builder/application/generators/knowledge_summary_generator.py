@@ -20,7 +20,6 @@ _CONF_BADGE = {
 class KnowledgeSummaryGenerator:
     def generate(self, project: Project) -> str:
         kc = project.knowledge_context
-        doc = project.documentation
 
         lines: list[str] = [
             f"# Knowledge Summary — {project.name}",
@@ -205,7 +204,9 @@ class KnowledgeSummaryGenerator:
             lines.append("")
 
         if len(kc.decisions) > 5:
-            lines.append(f"_… and {len(kc.decisions) - 5} more decisions. See `DECISION_HISTORY.md`._\n")
+            lines.append(
+                f"_… and {len(kc.decisions) - 5} more decisions. See `DECISION_HISTORY.md`._\n"
+            )
 
         return lines
 
@@ -264,7 +265,9 @@ class KnowledgeSummaryGenerator:
         """Report missing or low-confidence knowledge fields (EXE-024)."""
         gaps: list[str] = []
         if not kc.mission:
-            gaps.append("**Mission** — not documented (add `mission.md` or mission section in README)")
+            gaps.append(
+                "**Mission** — not documented (add `mission.md` or mission section in README)"
+            )
         elif kc.mission_sources:
             pass  # present
         if not kc.vision:
@@ -274,7 +277,9 @@ class KnowledgeSummaryGenerator:
         if not kc.architecture_overview:
             gaps.append("**Architecture** — not documented (add `ARCHITECTURE.md`)")
         if not kc.decisions:
-            gaps.append("**Decision records** — none found (add ADRs in `/adr/` or `DECISION_LOG.md`)")
+            gaps.append(
+                "**Decision records** — none found (add ADRs in `/adr/` or `DECISION_LOG.md`)"
+            )
         if not kc.next_priorities:
             gaps.append("**Priorities / roadmap** — not documented (add `ROADMAP.md`)")
 
@@ -289,7 +294,12 @@ class KnowledgeSummaryGenerator:
         return lines
 
     def _section_sources(self, project: Project) -> list[str]:
-        lines = ["## Knowledge Sources", "", "| Document | Category | Score |", "| --- | --- | --- |"]
+        lines = [
+            "## Knowledge Sources",
+            "",
+            "| Document | Category | Score |",
+            "| --- | --- | --- |",
+        ]
         for kd in project.documentation.knowledge_docs[:10]:
             lines.append(
                 f"| `{kd.relative_path}` | {kd.category.value} | {kd.importance_score:.0f} |"

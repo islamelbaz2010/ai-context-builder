@@ -6,9 +6,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from click.testing import CliRunner
-
 from ai_context_builder.cli import eunoia_group
+from click.testing import CliRunner
 
 
 def _write_record(path: Path, frontmatter: dict[str, Any], body: str = "") -> None:

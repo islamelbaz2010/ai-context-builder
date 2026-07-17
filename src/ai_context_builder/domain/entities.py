@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from .references import Pointer
@@ -119,10 +119,20 @@ class ConfidenceLevel(str, Enum):
     SPECULATIVE = "Speculative"
 
     @classmethod
-    def _missing_(cls, value: object) -> "ConfidenceLevel | None":
+    def _missing_(cls, value: object) -> ConfidenceLevel | None:
         if value == "Unknown":
             return cls.SPECULATIVE
         return None
+
+
+class RepoType(str, Enum):
+    """AI Package repo-type profile per 08_FINAL_AI_PACKAGE_SPECIFICATION §9."""
+
+    PRODUCT_SERVICE = "product_service"
+    LIBRARY = "library"
+    DOC_CORPUS = "doc_corpus"
+    DATA_CONTENT = "data_content"
+    UNKNOWN = "unknown"
 
 
 class DocumentCategory(str, Enum):
@@ -156,11 +166,11 @@ class DocumentCategory(str, Enum):
 @dataclass
 class GitInfo:
     is_git_repo: bool
-    current_branch: Optional[str] = None
-    remote_url: Optional[str] = None
-    last_commit_hash: Optional[str] = None
-    last_commit_message: Optional[str] = None
-    last_commit_date: Optional[datetime] = None
+    current_branch: str | None = None
+    remote_url: str | None = None
+    last_commit_hash: str | None = None
+    last_commit_message: str | None = None
+    last_commit_date: datetime | None = None
     total_commits: int = 0
     contributors: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
@@ -174,7 +184,7 @@ class FileInfo:
     size_bytes: int
     extension: str
     is_binary: bool
-    content: Optional[str] = None
+    content: str | None = None
     line_count: int = 0
     # EXE-020: chunked reading for files that exceed max_size_kb
     chunks: list[str] = field(default_factory=list)
@@ -192,7 +202,7 @@ class FileInfo:
 @dataclass
 class TechStack:
     languages: list[Language] = field(default_factory=list)
-    primary_language: Optional[Language] = None
+    primary_language: Language | None = None
     frameworks: list[Framework] = field(default_factory=list)
     package_managers: list[PackageManager] = field(default_factory=list)
     runtimes: list[str] = field(default_factory=list)
@@ -214,7 +224,7 @@ class Dependency:
 @dataclass
 class DependencySet:
     source_file: str
-    package_manager: Optional[PackageManager] = None
+    package_manager: PackageManager | None = None
     production: list[Dependency] = field(default_factory=list)
     development: list[Dependency] = field(default_factory=list)
 
@@ -240,7 +250,7 @@ class KnowledgeDocument:
     relative_path: Path
     category: DocumentCategory
     title: str
-    content: Optional[str] = None
+    content: str | None = None
     summary: str = ""
     importance_score: float = 0.0
     confidence: ConfidenceLevel = ConfidenceLevel.SPECULATIVE
@@ -256,9 +266,9 @@ class Evidence:
     source_path: str
     confidence: ConfidenceLevel = ConfidenceLevel.SPECULATIVE
     category: str = ""
-    line_range: Optional[str] = None  # e.g. "12-18"
-    commit: Optional[str] = None      # git commit hash
-    pointer_id: Optional[str] = None  # EXE-022: PTR-* record linked to this evidence
+    line_range: str | None = None  # e.g. "12-18"
+    commit: str | None = None  # git commit hash
+    pointer_id: str | None = None  # EXE-022: PTR-* record linked to this evidence
 
 
 @dataclass
@@ -271,7 +281,7 @@ class DomainConcept:
     confidence: ConfidenceLevel = ConfidenceLevel.SPECULATIVE
     source: str = ""
     # EXE-025: canonicalization
-    canonical_id: Optional[str] = None   # KB-* id if canonicalized against knowledge base
+    canonical_id: str | None = None  # KB-* id if canonicalized against knowledge base
     aliases: list[str] = field(default_factory=list)
 
 
@@ -287,9 +297,9 @@ class DecisionRecord:
     status: str = "decided"  # decided | proposed | rejected | deprecated | superseded
     confidence: ConfidenceLevel = ConfidenceLevel.SPECULATIVE
     source: str = ""
-    date: Optional[str] = None
+    date: str | None = None
     # EXE-023: source span within the document (line range e.g. "1-42")
-    source_span: Optional[str] = None
+    source_span: str | None = None
     # EXE-023: ADR format detected (nygard | madr | lightweight | generic)
     adr_format: str = "generic"
 
@@ -306,7 +316,7 @@ class EposTag:
     proposed_by_role: str = "participant"
     proposed_authority_tier: str = "operational"
     status: str = "PROPOSED"
-    proposed_at: Optional[str] = None  # ISO-8601 UTC datetime, set during extraction
+    proposed_at: str | None = None  # ISO-8601 UTC datetime, set during extraction
 
 
 @dataclass
@@ -336,14 +346,14 @@ class KnowledgeContext:
 
 @dataclass
 class Documentation:
-    readme_path: Optional[Path] = None
-    readme_content: Optional[str] = None
-    changelog_path: Optional[Path] = None
-    changelog_content: Optional[str] = None
+    readme_path: Path | None = None
+    readme_content: str | None = None
+    changelog_path: Path | None = None
+    changelog_content: str | None = None
     architecture_docs: list[Path] = field(default_factory=list)
     api_docs: list[Path] = field(default_factory=list)
-    contributing_path: Optional[Path] = None
-    license_path: Optional[Path] = None
+    contributing_path: Path | None = None
+    license_path: Path | None = None
     other_docs: list[Path] = field(default_factory=list)
     # V2: Knowledge documents with parsed content and importance scores
     knowledge_docs: list[KnowledgeDocument] = field(default_factory=list)
@@ -366,13 +376,16 @@ class Project:
     all_files: list[FileInfo] = field(default_factory=list)
     file_count: int = 0
     total_size_bytes: int = 0
-    scanned_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    scanned_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     scan_duration_seconds: float = 0.0
     errors: list[str] = field(default_factory=list)
     # V2: Synthesized knowledge context
     knowledge_context: KnowledgeContext = field(default_factory=KnowledgeContext)
     # EXE-019: derived EPOS registry identity
-    registry_id: Optional[str] = None
+    registry_id: str | None = None
+    # AI Package profile (08_FINAL_AI_PACKAGE_SPECIFICATION §9)
+    repo_type: RepoType = field(default=RepoType.UNKNOWN)
+    repo_type_evidence: str = ""
 
     @property
     def total_size_kb(self) -> float:
@@ -405,6 +418,6 @@ class GeneratedOutput:
     project_name: str
     output_dir: Path
     files_generated: list[str] = field(default_factory=list)
-    zip_path: Optional[Path] = None
+    zip_path: Path | None = None
     success: bool = True
     errors: list[str] = field(default_factory=list)

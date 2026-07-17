@@ -6,7 +6,6 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-
 from ai_context_builder.application.services.decision_log_service import DecisionLogService
 from ai_context_builder.application.services.knowledge_base_service import KnowledgeBaseService
 from ai_context_builder.application.services.notification_service import NotificationService
@@ -19,7 +18,6 @@ from ai_context_builder.domain.events import EventLogger
 from ai_context_builder.domain.identity import IdentityAllocator
 from ai_context_builder.domain.trust import TrustDomain
 from ai_context_builder.infrastructure.core_store import CoreRecordStore
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -42,7 +40,9 @@ def allocator() -> IdentityAllocator:
 
 
 class TestRegistryService:
-    def test_propose_creates_file(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_propose_creates_file(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = RegistryService(store, allocator)
         entity, path, result = svc.propose(
             RegistryEntityType.REPOSITORY, "AICB", "AI Context Builder"
@@ -51,12 +51,16 @@ class TestRegistryService:
         assert entity.name == "AI Context Builder"
         assert result.valid
 
-    def test_propose_uses_reg_id(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_propose_uses_reg_id(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = RegistryService(store, allocator)
         entity, _, _ = svc.propose(RegistryEntityType.PROJECT, "MYPROJ", "My Project")
         assert entity.id.startswith("REG-")
 
-    def test_get_returns_frontmatter(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_get_returns_frontmatter(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = RegistryService(store, allocator)
         entity, _, _ = svc.propose(RegistryEntityType.REPOSITORY, "AICB", "AI Context Builder")
         result = svc.get(entity.id)
@@ -64,17 +68,23 @@ class TestRegistryService:
         fm, _ = result
         assert fm["name"] == "AI Context Builder"
 
-    def test_get_missing_returns_none(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_get_missing_returns_none(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = RegistryService(store, allocator)
         assert svc.get("REG-REPO-AICB-999") is None
 
-    def test_list_all_returns_files(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_list_all_returns_files(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = RegistryService(store, allocator)
         svc.propose(RegistryEntityType.REPOSITORY, "A", "Project A")
         svc.propose(RegistryEntityType.REPOSITORY, "B", "Project B")
         assert len(svc.list_all()) == 2
 
-    def test_propose_invalid_domain_raises(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_propose_invalid_domain_raises(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = RegistryService(store, allocator)
         with pytest.raises(ValueError, match="invalid-trust-domain"):
             svc.propose(RegistryEntityType.REPOSITORY, "AICB", "AICB", trust_domain="galaxy-brain")
@@ -86,11 +96,11 @@ class TestRegistryService:
 
 
 class TestDecisionLogService:
-    def test_propose_creates_file(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_propose_creates_file(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = DecisionLogService(store, allocator)
-        decision, path, result = svc.propose(
-            "Use PostgreSQL", "We will use PostgreSQL."
-        )
+        decision, path, result = svc.propose("Use PostgreSQL", "We will use PostgreSQL.")
         assert path.exists()
         assert result.valid
         assert decision.title == "Use PostgreSQL"
@@ -112,7 +122,9 @@ class TestDecisionLogService:
         assert result.valid
         assert not any("no-evidence" in w for w in result.warnings)
 
-    def test_get_returns_frontmatter(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_get_returns_frontmatter(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = DecisionLogService(store, allocator)
         decision, _, _ = svc.propose("Use PostgreSQL", "Use PostgreSQL.")
         result = svc.get(decision.id)
@@ -137,12 +149,16 @@ class TestDecisionLogService:
         assert fm["status"] == "SUPERSEDED"
         assert fm["superseded_by"] == new.id
 
-    def test_supersede_missing_raises(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_supersede_missing_raises(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = DecisionLogService(store, allocator)
         with pytest.raises(FileNotFoundError):
             svc.supersede("DL-2099-01-01-9999", "DL-2026-07-16-0001")
 
-    def test_propose_invalid_domain_raises(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_propose_invalid_domain_raises(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = DecisionLogService(store, allocator)
         with pytest.raises(ValueError, match="invalid-trust-domain"):
             svc.propose("Bad Decision", "Text.", trust_domain="top-secret")
@@ -154,7 +170,9 @@ class TestDecisionLogService:
 
 
 class TestKnowledgeBaseService:
-    def test_propose_creates_file(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
+    def test_propose_creates_file(
+        self, store: CoreRecordStore, allocator: IdentityAllocator
+    ) -> None:
         svc = KnowledgeBaseService(store, allocator)
         entry, path, result = svc.propose("concept", "Trust Domain")
         assert path.exists()
@@ -265,9 +283,7 @@ class TestSessionRecordService:
 
 
 class TestTrustDomainService:
-    def test_can_read_public_from_internal(
-        self, store: CoreRecordStore
-    ) -> None:
+    def test_can_read_public_from_internal(self, store: CoreRecordStore) -> None:
         svc = TrustDomainService(store, TrustDomain.INTERNAL)
         assert svc.can_read("public") is True
         assert svc.can_read("internal") is True
@@ -287,9 +303,7 @@ class TestTrustDomainService:
         self, store: CoreRecordStore, allocator: IdentityAllocator
     ) -> None:
         kb_svc = KnowledgeBaseService(store, allocator)
-        entry, _, _ = kb_svc.propose(
-            "concept", "Secret", trust_domain="restricted", source="x.md"
-        )
+        entry, _, _ = kb_svc.propose("concept", "Secret", trust_domain="restricted", source="x.md")
 
         trust_svc = TrustDomainService(store, TrustDomain.PUBLIC)
         result = trust_svc.read_if_accessible(entry.id)
@@ -299,12 +313,12 @@ class TestTrustDomainService:
         svc = TrustDomainService(store, TrustDomain.PUBLIC)
         assert svc.read_if_accessible("KB-2099-01-01-001") is None
 
-    def test_filter_paths(
-        self, store: CoreRecordStore, allocator: IdentityAllocator
-    ) -> None:
+    def test_filter_paths(self, store: CoreRecordStore, allocator: IdentityAllocator) -> None:
         kb_svc = KnowledgeBaseService(store, allocator)
         pub_entry, _, _ = kb_svc.propose("concept", "Public", trust_domain="public", source="x.md")
-        sec_entry, _, _ = kb_svc.propose("concept", "Secret", trust_domain="restricted", source="y.md")
+        sec_entry, _, _ = kb_svc.propose(
+            "concept", "Secret", trust_domain="restricted", source="y.md"
+        )
 
         all_paths = store.list_proposals("knowledge")
         trust_svc = TrustDomainService(store, TrustDomain.PUBLIC)
@@ -326,6 +340,7 @@ class TestNotificationService:
 
     def test_notify_proposal_created_emits_event(self, event_logger: EventLogger) -> None:
         from ai_context_builder.domain.eunoia_entities import EventType
+
         svc = NotificationService(event_logger, log_notifications=False)
         svc.notify_proposal_created("KB-2026-07-16-001")
         events = event_logger.events
@@ -334,6 +349,7 @@ class TestNotificationService:
 
     def test_notify_proposal_superseded(self, event_logger: EventLogger) -> None:
         from ai_context_builder.domain.eunoia_entities import EventType
+
         svc = NotificationService(event_logger, log_notifications=False)
         svc.notify_proposal_superseded("KB-2026-07-16-001", "KB-2026-07-16-002")
         events = event_logger.events
@@ -341,6 +357,7 @@ class TestNotificationService:
 
     def test_notify_validation_failed(self, event_logger: EventLogger) -> None:
         from ai_context_builder.domain.eunoia_entities import EventType
+
         svc = NotificationService(event_logger, log_notifications=False)
         svc.notify_validation_failed("KB-2026-07-16-001", ["invalid-id:BAD"])
         events = event_logger.events
@@ -348,6 +365,7 @@ class TestNotificationService:
 
     def test_notify_access_denied(self, event_logger: EventLogger) -> None:
         from ai_context_builder.domain.eunoia_entities import EventType
+
         svc = NotificationService(event_logger, log_notifications=False)
         svc.notify_access_denied("KB-2026-07-16-001", "public", "restricted")
         events = event_logger.events

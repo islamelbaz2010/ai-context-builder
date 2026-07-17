@@ -19,8 +19,8 @@ import json
 import re
 from datetime import date
 from pathlib import Path
-from typing import Optional
 
+from ..exceptions import FileSystemError
 from .eunoia_entities import Identifier
 
 # ---------------------------------------------------------------------------
@@ -38,25 +38,25 @@ PREFIX_POINTER = "PTR"
 PREFIX_REFERENCE = "REF"
 PREFIX_RELATIONSHIP = "REL"  # EXE-008
 
-_SIMPLE_PREFIXES: frozenset[str] = frozenset({
-    PREFIX_KNOWLEDGE,
-    PREFIX_DECISION,
-    PREFIX_SESSION,
-    PREFIX_CONTEXT,
-    PREFIX_EVENT,
-    PREFIX_AGENT,
-    PREFIX_POINTER,
-    PREFIX_REFERENCE,
-    PREFIX_RELATIONSHIP,
-})
+_SIMPLE_PREFIXES: frozenset[str] = frozenset(
+    {
+        PREFIX_KNOWLEDGE,
+        PREFIX_DECISION,
+        PREFIX_SESSION,
+        PREFIX_CONTEXT,
+        PREFIX_EVENT,
+        PREFIX_AGENT,
+        PREFIX_POINTER,
+        PREFIX_REFERENCE,
+        PREFIX_RELATIONSHIP,
+    }
+)
 
 # DL uses a 4-digit sequence number; all others use 3.
 _WIDE_SEQUENCE_PREFIXES: frozenset[str] = frozenset({PREFIX_DECISION})
 
 _KNOWN_PREFIXES_PATTERN = "|".join(sorted(_SIMPLE_PREFIXES, key=len, reverse=True))
-_SIMPLE_ID_RE = re.compile(
-    rf"^({_KNOWN_PREFIXES_PATTERN})-(\d{{4}}-\d{{2}}-\d{{2}})-(\d{{3,4}})$"
-)
+_SIMPLE_ID_RE = re.compile(rf"^({_KNOWN_PREFIXES_PATTERN})-(\d{{4}}-\d{{2}}-\d{{2}})-(\d{{3,4}})$")
 _REGISTRY_ID_RE = re.compile(r"^REG-([A-Za-z]+)-([A-Za-z0-9\-]+)-(\d{3,4})$")
 
 
@@ -72,7 +72,7 @@ class IdentityAllocator:
     is added by the ``identifier-service`` (EXE-008).
     """
 
-    def __init__(self, today: Optional[date] = None) -> None:
+    def __init__(self, today: date | None = None) -> None:
         self._today = today or date.today()
         self._counters: dict[str, int] = {}
         self._allocated: set[Identifier] = set()
@@ -176,7 +176,7 @@ class IdentityAllocator:
         return bool(_SIMPLE_ID_RE.match(id_) or _REGISTRY_ID_RE.match(id_))
 
     @staticmethod
-    def extract_prefix(id_: str) -> Optional[str]:
+    def extract_prefix(id_: str) -> str | None:
         """Return the prefix portion of a valid EPOS ID, or None."""
         m = _SIMPLE_ID_RE.match(id_)
         if m:
@@ -202,7 +202,7 @@ class PersistentIdentityAllocator(IdentityAllocator):
     allocator instance per process.
     """
 
-    def __init__(self, eunoia_root: Path, today: Optional[date] = None) -> None:
+    def __init__(self, eunoia_root: Path, today: date | None = None) -> None:
         super().__init__(today=today)
         self._counter_file = eunoia_root / "id_counters.json"
         self._load()
@@ -212,14 +212,44 @@ class PersistentIdentityAllocator(IdentityAllocator):
     # ------------------------------------------------------------------
 
     def _load(self) -> None:
-        """Read persisted counters from disk; silently ignore missing file."""
-        if self._counter_file.exists():
+        """Read persisted counters from disk; raise on corruption so IDs are never reused.
+
+        A corrupted ``id_counters.json`` is never overwritten; callers must repair it
+        manually. This protects any existing EPOS records from accidental ID reuse.
+        """
+        if not self._counter_file.exists():
+            return
+
+        try:
+            data = json.loads(self._counter_file.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise FileSystemError(
+                f"Corrupted identity counter file: {exc}",
+                context={"path": str(self._counter_file)},
+            ) from exc
+
+        if not isinstance(data, dict):
+            raise FileSystemError(
+                "Corrupted identity counter file: expected JSON object",
+                context={"path": str(self._counter_file)},
+            )
+
+        counters: dict[str, int] = {}
+        for key, value in data.items():
+            if not isinstance(key, str):
+                raise FileSystemError(
+                    f"Corrupted identity counter file: non-string key {key!r}",
+                    context={"path": str(self._counter_file)},
+                )
             try:
-                data = json.loads(self._counter_file.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    self._counters = {k: int(v) for k, v in data.items()}
-            except (json.JSONDecodeError, ValueError, TypeError):
-                pass
+                counters[key] = int(value)
+            except (TypeError, ValueError) as exc:
+                raise FileSystemError(
+                    f"Corrupted identity counter file: invalid value for {key!r}: {exc}",
+                    context={"path": str(self._counter_file)},
+                ) from exc
+
+        self._counters = counters
 
     def _save(self) -> None:
         """Write current counter state to disk atomically via a temp file."""

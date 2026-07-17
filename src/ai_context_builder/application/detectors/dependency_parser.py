@@ -13,6 +13,28 @@ from ...domain.interfaces import IDependencyParser
 logger = logging.getLogger(__name__)
 
 
+def _parse_pep621_dep(line: str) -> Dependency | None:
+    """Parse one PEP 621 dependency list entry and strip extras + version specifiers."""
+    # Remove Python-style comments
+    if "#" in line:
+        line = line.split("#", 1)[0]
+    # Strip Python package extras: "uvicorn[standard]>=0.29.0"
+    cleaned = re.sub(r"\[.*?\]", "", line)
+    cleaned = cleaned.strip().strip(",").strip('"').strip("'")
+    if not cleaned:
+        return None
+    # Dependency name is the leading identifier before any version specifier or whitespace
+    name = re.split(r"[><=!~^;\s]+", cleaned, maxsplit=1)[0].strip()
+    if not name:
+        return None
+    # Try to capture a simple version specifier
+    version = "*"
+    spec_match = re.search(r"([><=!~^]+)\s*([\d\.\*]+)", cleaned)
+    if spec_match:
+        version = spec_match.group(1) + spec_match.group(2)
+    return Dependency(name=name, version=version)
+
+
 class DependencyParser(IDependencyParser):
     def parse(self, project_path: Path, files: list[FileInfo]) -> list[DependencySet]:
         file_map = {f.path.name: f for f in files}
@@ -138,23 +160,40 @@ class DependencyParser(IDependencyParser):
                 else:
                     ds.production.append(dep)
 
-        # PEP 621 format (project.dependencies list)
+        # PEP 621 format (project.dependencies and optional-dependencies lists)
         if not ds.production:
             in_project_deps = False
+            in_optional_deps = False
             for line in content.splitlines():
                 stripped = line.strip()
                 if stripped == "[project]":
                     in_project_deps = False
-                if 'dependencies = [' in stripped or "dependencies=[" in stripped:
+                    in_optional_deps = False
+                    continue
+                if "dependencies = [" in stripped or "dependencies=[" in stripped:
                     in_project_deps = True
+                    in_optional_deps = False
+                    continue
+                if stripped == "[project.optional-dependencies]":
+                    in_project_deps = False
+                    in_optional_deps = True
+                    continue
+                if in_optional_deps:
+                    if stripped == "]":
+                        in_optional_deps = False
+                        continue
+                    pep_dep = _parse_pep621_dep(stripped)
+                    if pep_dep:
+                        pep_dep.is_dev = True
+                        ds.development.append(pep_dep)
                     continue
                 if in_project_deps:
                     if stripped == "]":
                         in_project_deps = False
                         continue
-                    name = re.sub(r'["\'\[\],]', "", stripped).split(">=")[0].split("==")[0].strip()
-                    if name:
-                        ds.production.append(Dependency(name=name, version="*"))
+                    pep_dep = _parse_pep621_dep(stripped)
+                    if pep_dep:
+                        ds.production.append(pep_dep)
 
         return ds
 
@@ -172,7 +211,7 @@ class DependencyParser(IDependencyParser):
                 in_require = False
             elif stripped.startswith("require ") and not stripped.endswith("("):
                 # single-line require
-                parts = stripped[len("require "):].split()
+                parts = stripped[len("require ") :].split()
                 if len(parts) >= 2:
                     ds.production.append(Dependency(name=parts[0], version=parts[1]))
             elif in_require and stripped and not stripped.startswith("//"):

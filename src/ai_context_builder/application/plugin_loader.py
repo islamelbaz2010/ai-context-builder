@@ -104,7 +104,7 @@ class PluginLoader:
             result.module = module
 
             if hasattr(module, "__version__"):
-                version = str(getattr(module, "__version__"))
+                version = str(module.__version__)
             else:
                 version = "0.1.0"
             logger.info("Loaded plugin %s (%s)", name, version)

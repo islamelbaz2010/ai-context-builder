@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from click.testing import CliRunner
-
 from ai_context_builder.application.services.knowledge_base_service import (
     KnowledgeBaseService,
 )
 from ai_context_builder.cli import eunoia_group
 from ai_context_builder.domain.identity import PersistentIdentityAllocator
 from ai_context_builder.infrastructure.core_store import CoreRecordStore
+from click.testing import CliRunner
 
 
 def test_eunoia_confirm_cli_smoke(tmp_path: Path) -> None:

@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from ...domain.entities import (
     ConfidenceLevel,
@@ -55,48 +54,104 @@ _PRIORITY_PATTERNS = [
 _MISSION_HEADINGS = {"mission", "purpose", "why", "why we exist", "our mission"}
 _VISION_HEADINGS = {"vision", "our vision", "where we're going", "north star"}
 _BUSINESS_HEADINGS = {
-    "business", "business overview", "business model", "about the business",
-    "company overview", "what we do", "about us",
+    "business",
+    "business overview",
+    "business model",
+    "about the business",
+    "company overview",
+    "what we do",
+    "about us",
 }
 _ARCH_HEADINGS = {
-    "architecture", "system architecture", "technical architecture", "design",
-    "system design", "overview", "technical overview", "how it works",
+    "architecture",
+    "system architecture",
+    "technical architecture",
+    "design",
+    "system design",
+    "overview",
+    "technical overview",
+    "how it works",
 }
 _STATUS_HEADINGS = {
-    "status", "current status", "current state", "where we are", "progress",
+    "status",
+    "current status",
+    "current state",
+    "where we are",
+    "progress",
     "where we stand",
 }
 _PRIORITY_HEADINGS = {
-    "priorities", "next priorities", "next steps", "upcoming", "roadmap",
-    "what's next", "whats next", "q1", "q2", "q3", "q4", "this quarter",
-    "now", "next", "later",
+    "priorities",
+    "next priorities",
+    "next steps",
+    "upcoming",
+    "roadmap",
+    "what's next",
+    "whats next",
+    "q1",
+    "q2",
+    "q3",
+    "q4",
+    "this quarter",
+    "now",
+    "next",
+    "later",
 }
 _RISK_HEADINGS = {
-    "risks", "known risks", "concerns", "limitations", "challenges",
-    "risk register", "open risks",
+    "risks",
+    "known risks",
+    "concerns",
+    "limitations",
+    "challenges",
+    "risk register",
+    "open risks",
 }
 _UNKNOWN_HEADINGS = {
-    "unknowns", "open questions", "questions", "unanswered", "todo",
-    "tbd", "what we don't know", "assumptions",
+    "unknowns",
+    "open questions",
+    "questions",
+    "unanswered",
+    "todo",
+    "tbd",
+    "what we don't know",
+    "assumptions",
 }
+
+
+# Paths/segments that are never authoritative for product identity
+_IDENTITY_PATH_DENYLIST = frozenset(
+    {
+        "demo",
+        "sample",
+        "template",
+        "generated",
+        "knowledge/packs",
+        "raw-ai-output",
+        "archive/raw",
+        "fixtures",
+    }
+)
+
+
+def _is_authoritative_for_identity(source: str) -> bool:
+    """Return True if *source* is not a demo/sample/template/generated path."""
+    lower = source.lower()
+    for marker in _IDENTITY_PATH_DENYLIST:
+        if marker in lower:
+            return False
+    return True
 
 
 class KnowledgeExtractor:
     """Populate Project.knowledge_context from documentation.knowledge_docs."""
 
-    def __init__(self) -> None:
-        self._ptr_seq: int = 0
-
     def extract(self, project: Project) -> None:
         kc = project.knowledge_context
         docs = project.documentation.knowledge_docs
 
-        # Reset pointer counter per extraction run
-        self._ptr_seq = 0
-
         if not docs:
             kc.confidence = ConfidenceLevel.SPECULATIVE
-            kc.epos_tag.proposed_at = datetime.now(timezone.utc).isoformat()
+            kc.epos_tag.proposed_at = datetime.now(UTC).isoformat()
             return
 
         # Process documents in importance order (already sorted by detector)
@@ -120,7 +175,7 @@ class KnowledgeExtractor:
         self._canonicalize_concepts(kc)
 
         # EXE-021: stamp EPOS proposal tag on the completed context
-        kc.epos_tag = EposTag(proposed_at=datetime.now(timezone.utc).isoformat())
+        kc.epos_tag = EposTag(proposed_at=datetime.now(UTC).isoformat())
 
         # EXE-022: build Pointer records from unique evidence sources
         self._emit_pointers(kc)
@@ -128,22 +183,19 @@ class KnowledgeExtractor:
     def _emit_pointers(self, kc: KnowledgeContext) -> None:
         """Create one Pointer per unique source path referenced in evidences (EXE-022)."""
         seen: dict[str, str] = {}  # source_path → pointer_id
-        date_prefix = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        date_prefix = datetime.now(UTC).strftime("%Y-%m-%d")
+        seq: int = 0
         for ev in kc.evidences:
             if not ev.source_path:
                 continue
             if ev.source_path not in seen:
-                self._ptr_seq += 1
-                ptr_id = f"PTR-{date_prefix}-{self._ptr_seq:03d}"
+                seq += 1
+                ptr_id = f"PTR-{date_prefix}-{seq:03d}"
                 seen[ev.source_path] = ptr_id
-                kc.pointers.append(
-                    Pointer(id=ptr_id, path=ev.source_path)
-                )
+                kc.pointers.append(Pointer(id=ptr_id, path=ev.source_path))
             ev.pointer_id = seen[ev.source_path]
 
-    def _register_pointer(
-        self, source_path: str, kc: KnowledgeContext
-    ) -> Optional[str]:
+    def _register_pointer(self, source_path: str, kc: KnowledgeContext) -> str | None:
         """Return an existing PTR id for *source_path*, or None if path is empty."""
         if not source_path:
             return None
@@ -193,24 +245,20 @@ class KnowledgeExtractor:
     # Category-specific extractors
     # ------------------------------------------------------------------
 
-    def _extract_vision_mission(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_vision_mission(self, content: str, source: str, kc: KnowledgeContext) -> None:
+        if not _is_authoritative_for_identity(source):
+            return
         sections = _parse_sections(content)
         for heading, text in sections.items():
             h = heading.lower()
             if not kc.mission and h in _MISSION_HEADINGS:
                 kc.mission = _clean_text(text, 500)
-                kc.evidences.append(
-                    Evidence(kc.mission, source, ConfidenceLevel.HIGH, "mission")
-                )
+                kc.evidences.append(Evidence(kc.mission, source, ConfidenceLevel.HIGH, "mission"))
                 if source not in kc.mission_sources:  # EXE-024
                     kc.mission_sources.append(source)
             if not kc.vision and h in _VISION_HEADINGS:
                 kc.vision = _clean_text(text, 500)
-                kc.evidences.append(
-                    Evidence(kc.vision, source, ConfidenceLevel.HIGH, "vision")
-                )
+                kc.evidences.append(Evidence(kc.vision, source, ConfidenceLevel.HIGH, "vision"))
                 if source not in kc.vision_sources:  # EXE-024
                     kc.vision_sources.append(source)
         # If no explicit sections, use the first substantive paragraph
@@ -218,15 +266,11 @@ class KnowledgeExtractor:
             first = _first_paragraph(content)
             if first:
                 kc.mission = first[:500]
-                kc.evidences.append(
-                    Evidence(kc.mission, source, ConfidenceLevel.MEDIUM, "mission")
-                )
+                kc.evidences.append(Evidence(kc.mission, source, ConfidenceLevel.MEDIUM, "mission"))
                 if source not in kc.mission_sources:  # EXE-024
                     kc.mission_sources.append(source)
 
-    def _extract_architecture(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_architecture(self, content: str, source: str, kc: KnowledgeContext) -> None:
         if kc.architecture_overview:
             return
         sections = _parse_sections(content)
@@ -256,9 +300,7 @@ class KnowledgeExtractor:
                 )
             )
 
-    def _extract_roadmap(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_roadmap(self, content: str, source: str, kc: KnowledgeContext) -> None:
         sections = _parse_sections(content)
         for heading, text in sections.items():
             h = heading.lower()
@@ -272,25 +314,31 @@ class KnowledgeExtractor:
                 new_items = [b for b in bullets if b not in kc.next_priorities]
                 kc.next_priorities.extend(new_items[:5])
                 for item in new_items[:5]:
-                    kc.evidences.append(
-                        Evidence(item, source, ConfidenceLevel.MEDIUM, "priority")
-                    )
+                    kc.evidences.append(Evidence(item, source, ConfidenceLevel.MEDIUM, "priority"))
             if h in _UNKNOWN_HEADINGS:
                 bullets = _extract_bullets(text, max_items=8)
                 new_items = [b for b in bullets if b not in kc.open_questions]
                 kc.open_questions.extend(new_items[:5])
 
-    def _extract_decisions(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
-        # Try ADR format first (structured)
+    def _extract_decisions(self, content: str, source: str, kc: KnowledgeContext) -> None:
+        # Many decision logs contain multiple ADR / DEC sections in one file.
+        entries = _split_decision_entries(content)
+        if len(entries) > 1:
+            for entry in entries:
+                if _is_decision_placeholder(entry):
+                    continue
+                adr = _parse_adr(entry, source)
+                if adr and not any(d.title == adr.title for d in kc.decisions):
+                    kc.decisions.append(adr)
+                    kc.evidences.append(Evidence(adr.title, source, adr.confidence, "decision"))
+            return
+
+        # Single ADR or fallback: try structured ADR first
         adr = _parse_adr(content, source)
         if adr:
             if not any(d.title == adr.title for d in kc.decisions):
                 kc.decisions.append(adr)
-                kc.evidences.append(
-                    Evidence(adr.title, source, adr.confidence, "decision")
-                )
+                kc.evidences.append(Evidence(adr.title, source, adr.confidence, "decision"))
             return
 
         # Fallback: extract bullet decisions from a decision log
@@ -300,19 +348,17 @@ class KnowledgeExtractor:
             if "decision" in h or "decided" in h or "resolution" in h:
                 bullets = _extract_bullets(text, max_items=15)
                 for bullet in bullets[:10]:
-                    if len(bullet) > 15:
+                    if len(bullet) > 15 and not _is_decision_placeholder(bullet):
                         rec = DecisionRecord(
                             title=_first_sentence(bullet),
                             decision=bullet,
                             source=source,
-                            confidence=ConfidenceLevel.MEDIUM,
+                            confidence=ConfidenceLevel.LOW,
                         )
                         if not any(d.title == rec.title for d in kc.decisions):
                             kc.decisions.append(rec)
 
-    def _extract_glossary(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_glossary(self, content: str, source: str, kc: KnowledgeContext) -> None:
         for pattern in _DEFINITION_PATTERNS:
             for m in pattern.finditer(content):
                 term = m.group(1).strip().strip("*")
@@ -330,14 +376,15 @@ class KnowledgeExtractor:
                         )
                     )
 
-    def _extract_business(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_business(self, content: str, source: str, kc: KnowledgeContext) -> None:
+        allow_identity = _is_authoritative_for_identity(source)
         sections = _parse_sections(content)
         for heading, text in sections.items():
             h = heading.lower()
-            if not kc.business_overview and (
-                h in _BUSINESS_HEADINGS or "business" in h or "company" in h
+            if (
+                allow_identity
+                and not kc.business_overview
+                and (h in _BUSINESS_HEADINGS or "business" in h or "company" in h)
             ):
                 kc.business_overview = _clean_text(text, 600)
                 kc.evidences.append(
@@ -348,12 +395,12 @@ class KnowledgeExtractor:
                         "business",
                     )
                 )
-            if not kc.vision and h in _VISION_HEADINGS:
+            if allow_identity and not kc.vision and h in _VISION_HEADINGS:
                 kc.vision = _clean_text(text, 400)
-            if not kc.mission and h in _MISSION_HEADINGS:
+            if allow_identity and not kc.mission and h in _MISSION_HEADINGS:
                 kc.mission = _clean_text(text, 400)
 
-        if not kc.business_overview:
+        if allow_identity and not kc.business_overview:
             first = _first_paragraph(content)
             if first:
                 kc.business_overview = first[:600]
@@ -366,9 +413,7 @@ class KnowledgeExtractor:
                     )
                 )
 
-    def _extract_specification(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_specification(self, content: str, source: str, kc: KnowledgeContext) -> None:
         # Extract domain concepts (entities mentioned in spec)
         sections = _parse_sections(content)
         for heading, text in sections.items():
@@ -389,15 +434,22 @@ class KnowledgeExtractor:
                                 )
                             )
 
-    def _extract_interview(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_interview(self, content: str, source: str, kc: KnowledgeContext) -> None:
+        allow_identity = _is_authoritative_for_identity(source)
         sections = _parse_sections(content)
         for heading, text in sections.items():
             h = heading.lower()
-            if not kc.vision and any(kw in h for kw in ("vision", "goal", "dream", "aspiration")):
+            if (
+                allow_identity
+                and not kc.vision
+                and any(kw in h for kw in ("vision", "goal", "dream", "aspiration"))
+            ):
                 kc.vision = _clean_text(text, 400)
-            if not kc.mission and any(kw in h for kw in ("mission", "purpose", "why")):
+            if (
+                allow_identity
+                and not kc.mission
+                and any(kw in h for kw in ("mission", "purpose", "why"))
+            ):
                 kc.mission = _clean_text(text, 400)
             if any(kw in h for kw in ("priority", "priorities", "focus", "next")):
                 bullets = _extract_bullets(text, max_items=8)
@@ -407,19 +459,17 @@ class KnowledgeExtractor:
                 bullets = _extract_bullets(text, max_items=8)
                 new_items = [b for b in bullets if b not in kc.known_risks]
                 kc.known_risks.extend(new_items[:5])
-            if not kc.business_overview and any(
-                kw in h for kw in ("business", "company", "product", "what we do")
+            if (
+                allow_identity
+                and not kc.business_overview
+                and any(kw in h for kw in ("business", "company", "product", "what we do"))
             ):
                 kc.business_overview = _clean_text(text, 500)
                 kc.evidences.append(
-                    Evidence(
-                        kc.business_overview[:100], source, ConfidenceLevel.MEDIUM, "business"
-                    )
+                    Evidence(kc.business_overview[:100], source, ConfidenceLevel.MEDIUM, "business")
                 )
 
-    def _extract_risks(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_risks(self, content: str, source: str, kc: KnowledgeContext) -> None:
         sections = _parse_sections(content)
         # Try structured sections first
         for heading, text in sections.items():
@@ -433,13 +483,12 @@ class KnowledgeExtractor:
             bullets = _extract_bullets(content, max_items=15)
             kc.known_risks.extend(bullets[:10])
 
-    def _extract_governance(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_governance(self, content: str, source: str, kc: KnowledgeContext) -> None:
+        allow_identity = _is_authoritative_for_identity(source)
         sections = _parse_sections(content)
         for heading, text in sections.items():
             h = heading.lower()
-            if any(kw in h for kw in ("vision", "mission", "purpose")):
+            if allow_identity and any(kw in h for kw in ("vision", "mission", "purpose")):
                 if not kc.vision:
                     kc.vision = _clean_text(text, 400)
                 if not kc.mission:
@@ -463,9 +512,7 @@ class KnowledgeExtractor:
                         )
                     )
 
-    def _extract_changelog_status(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_changelog_status(self, content: str, source: str, kc: KnowledgeContext) -> None:
         if kc.current_status:
             return
         # Grab the most recent version section header as the current status
@@ -479,20 +526,24 @@ class KnowledgeExtractor:
                 )
                 return
 
-    def _extract_from_readme(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
+    def _extract_from_readme(self, content: str, source: str, kc: KnowledgeContext) -> None:
+        # Mission/vision/business identity is only trusted from the root README.
+        is_root_readme = source.lower() == "readme.md" or (
+            "/" not in source and source.lower().startswith("readme")
+        )
+        is_authoritative = is_root_readme and _is_authoritative_for_identity(source)
         sections = _parse_sections(content)
         for heading, text in sections.items():
             h = heading.lower()
-            if not kc.mission and h in _MISSION_HEADINGS:
-                kc.mission = _clean_text(text, 400)
-            if not kc.vision and h in _VISION_HEADINGS:
-                kc.vision = _clean_text(text, 400)
-            if not kc.architecture_overview and (h in _ARCH_HEADINGS or "architecture" in h):
-                kc.architecture_overview = _clean_text(text, 600)
-            if not kc.business_overview and h in _BUSINESS_HEADINGS:
-                kc.business_overview = _clean_text(text, 500)
+            if is_authoritative:
+                if not kc.mission and h in _MISSION_HEADINGS:
+                    kc.mission = _clean_text(text, 400)
+                if not kc.vision and h in _VISION_HEADINGS:
+                    kc.vision = _clean_text(text, 400)
+                if not kc.business_overview and h in _BUSINESS_HEADINGS:
+                    kc.business_overview = _clean_text(text, 500)
+                if not kc.architecture_overview and (h in _ARCH_HEADINGS or "architecture" in h):
+                    kc.architecture_overview = _clean_text(text, 600)
             if h in _RISK_HEADINGS:
                 bullets = _extract_bullets(text, max_items=8)
                 new_items = [b for b in bullets if b not in kc.known_risks]
@@ -501,6 +552,14 @@ class KnowledgeExtractor:
                 bullets = _extract_bullets(text, max_items=8)
                 new_items = [b for b in bullets if b not in kc.open_questions]
                 kc.open_questions.extend(new_items[:5])
+
+        if is_authoritative and not kc.business_overview:
+            first = _first_paragraph(content)
+            if first:
+                kc.business_overview = _first_sentence(first)[:500]
+                kc.evidences.append(
+                    Evidence(kc.business_overview, source, ConfidenceLevel.MEDIUM, "business")
+                )
 
         # Glossary-style definitions in README
         for pattern in _DEFINITION_PATTERNS[:2]:  # only bold/dash patterns
@@ -519,17 +578,15 @@ class KnowledgeExtractor:
                             )
                         )
 
-    def _extract_generic(
-        self, content: str, source: str, kc: KnowledgeContext
-    ) -> None:
-        """Generic handler for OTHER category — mine for any recognisable patterns."""
+    def _extract_generic(self, content: str, source: str, kc: KnowledgeContext) -> None:
+        """Generic handler for OTHER category — mine for roadmap/risk patterns only.
+
+        Mission and vision must come from authoritative root documents (VISION, root
+        README, or root manifest), never from arbitrary generic files.
+        """
         sections = _parse_sections(content)
         for heading, text in sections.items():
             h = heading.lower()
-            if not kc.mission and h in _MISSION_HEADINGS:
-                kc.mission = _clean_text(text, 400)
-            if not kc.vision and h in _VISION_HEADINGS:
-                kc.vision = _clean_text(text, 400)
             if h in _PRIORITY_HEADINGS:
                 bullets = _extract_bullets(text, max_items=8)
                 new_items = [b for b in bullets if b not in kc.next_priorities]
@@ -540,18 +597,22 @@ class KnowledgeExtractor:
                 kc.known_risks.extend(new_items[:5])
 
     def _fallback_from_readme(self, project: Project, kc: KnowledgeContext) -> None:
-        """If README content is available and key fields still empty, mine it."""
+        """If the root README content is available and key fields still empty, mine it."""
         readme_content = project.documentation.readme_content
-        if not readme_content:
+        readme_path = project.documentation.readme_path
+        if not readme_content or not readme_path:
             return
-        source = (
-            str(project.documentation.readme_path.name)
-            if project.documentation.readme_path
-            else "README"
-        )
-        if not kc.mission and not kc.business_overview:
-            first = _first_paragraph(readme_content)
-            if first:
+        source = str(readme_path.name)
+        if not _is_authoritative_for_identity(source):
+            return
+        first = _first_paragraph(readme_content)
+        if first:
+            if not kc.mission:
+                kc.mission = _first_sentence(first)[:500]
+                kc.evidences.append(Evidence(kc.mission, source, ConfidenceLevel.MEDIUM, "mission"))
+                if source not in kc.mission_sources:
+                    kc.mission_sources.append(source)
+            if not kc.business_overview:
                 kc.business_overview = first[:500]
                 kc.evidences.append(
                     Evidence(
@@ -563,7 +624,7 @@ class KnowledgeExtractor:
                 )
 
     def _extract_from_manifests(self, project: Project, kc: KnowledgeContext) -> None:
-        """Extract description from pyproject.toml / package.json as LOW-confidence mission (EXE-024)."""
+        """Extract description from root manifest files as LOW-confidence mission (EXE-024)."""
         if kc.mission:
             return
         for file_info in project.all_files:
@@ -571,8 +632,13 @@ class KnowledgeExtractor:
             content = file_info.content
             if not content:
                 continue
-            description: Optional[str] = None
+            # Only root-level manifests are authoritative for product identity.
+            if len(file_info.relative_path.parts) != 1:
+                continue
             source = str(file_info.relative_path)
+            if not _is_authoritative_for_identity(source):
+                continue
+            description: str | None = None
 
             if name == "pyproject.toml":
                 description = _extract_pyproject_description(content)
@@ -583,9 +649,7 @@ class KnowledgeExtractor:
 
             if description and len(description) > 15:
                 kc.mission = description[:400]
-                kc.evidences.append(
-                    Evidence(kc.mission, source, ConfidenceLevel.LOW, "mission")
-                )
+                kc.evidences.append(Evidence(kc.mission, source, ConfidenceLevel.LOW, "mission"))
                 if source not in kc.mission_sources:
                     kc.mission_sources.append(source)
                 break  # use first manifest found
@@ -616,7 +680,8 @@ class KnowledgeExtractor:
             else:
                 # Flag ambiguous (very short description or single-word generic names)
                 if len(concept.description) < 15 and concept.confidence not in (
-                    ConfidenceLevel.HIGH, ConfidenceLevel.MEDIUM
+                    ConfidenceLevel.HIGH,
+                    ConfidenceLevel.MEDIUM,
                 ):
                     concept.confidence = ConfidenceLevel.LOW
                 seen[key] = len(canonical)
@@ -736,7 +801,7 @@ def _detect_adr_format(content: str) -> str:
     if _MADR_STATUS_RE.search(content) or "## Decision Outcome" in content:
         return "madr"
     first_h1 = next(
-        (l.strip() for l in content.splitlines() if l.strip().startswith("# ")),
+        (line.strip() for line in content.splitlines() if line.strip().startswith("# ")),
         "",
     )
     if _LIGHTWEIGHT_NUM_RE.match(first_h1):
@@ -744,8 +809,157 @@ def _detect_adr_format(content: str) -> str:
     return "nygard"
 
 
-def _parse_adr(content: str, source: str) -> Optional[DecisionRecord]:
-    """Parse an ADR file — supports MADR, Nygard, and lightweight formats (EXE-023)."""
+def _is_decision_placeholder(content: str) -> bool:
+    """Return True if the content is an ADR/decision template or placeholder."""
+    if not content:
+        return True
+    lower = content.lower()
+    indicators = [
+        "[decision title]",
+        "[background",
+        "[the decision we made",
+        "[alternative name]",
+        "[description of the alternative]",
+        "[yyyy-mm-dd]",
+        "[name/role]",
+        "[positive consequence",
+        "[negative consequence",
+        "[neutral consequence",
+        "[step 1]",
+        "[step 2]",
+        "[changes]",
+        "[status]",
+        "[date]",
+        "adr-xxxx",
+        "dec-xxxx",
+        "use this template",
+        "template for all architecture decision records",
+    ]
+    for ind in indicators:
+        if ind in lower:
+            return True
+    if content.count("[") >= 8 and content.count("]") >= 8:
+        return True
+    return False
+
+
+def _extract_adr_heading_title(raw: str) -> str:
+    """Remove ID prefixes and return the human title from an ADR heading."""
+    m = re.match(r"^(?:adr|dec)(?:-\d+)?\s*[:\-]\s*", raw, re.IGNORECASE)
+    if m:
+        raw = raw[m.end() :]
+    m = re.match(r"^\d+[\.\s]+", raw)
+    if m:
+        raw = raw[m.end() :]
+    return raw.strip()
+
+
+def _has_decision_signal(text: str) -> bool:
+    """Return True if text contains a likely decision statement."""
+    lower = text.lower()
+    return (
+        "**decision**" in lower
+        or "**why**" in lower
+        or "**consequence**" in lower
+        or "## decision" in lower
+    )
+
+
+def _split_decision_entries(content: str) -> list[str]:
+    """Split a decision log into individual ADR chunks.
+
+    Handles headings like '## ADR-001: Title' or '### DEC-001: Title'.
+    """
+    chunks: list[str] = []
+    current: list[str] = []
+    entry_started = False
+    for line in content.splitlines():
+        m = re.match(
+            r"^(#{2,6})\s+((?:adr|dec)(?:-\d+)?\s*[:\-]\s*.+|(?:\d+\.\s+.+))$",
+            line,
+            re.IGNORECASE,
+        )
+        if m:
+            if current:
+                if entry_started or _has_decision_signal("\n".join(current)):
+                    chunks.append("\n".join(current))
+                current = []
+            entry_started = True
+            title = _extract_adr_heading_title(m.group(2))
+            current.append(f"# {title}")
+        else:
+            current.append(line)
+    if current and (entry_started or _has_decision_signal("\n".join(current))):
+        chunks.append("\n".join(current))
+    return chunks
+
+
+def _value_of_field_line(line: str, label: str) -> str | None:
+    """If a markdown line is '**Label**: value' or 'Label: value', return value."""
+    pattern = rf"^\s*(?:\*\*)?{re.escape(label)}(?:\*\*)?\s*:\s*(.*)$"
+    m = re.match(pattern, line, re.IGNORECASE)
+    if m:
+        return m.group(1).strip()
+    return None
+
+
+def _extract_bold_field(content: str, labels: list[str]) -> str:
+    """Extract the value of a bold label like '**Decision**: ...' from markdown content."""
+    if not content or not labels:
+        return ""
+    lower_labels = {label.lower() for label in labels}
+    lines = content.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        stripped = line.strip()
+        lower = stripped.lower()
+        matched_label: str | None = None
+        for label in lower_labels:
+            if lower.startswith(f"**{label}**:"):
+                matched_label = label
+                break
+        if matched_label is None and ":" in stripped:
+            for label in lower_labels:
+                prefix = f"{label}:"
+                if lower.startswith(prefix):
+                    matched_label = label
+                    break
+        if matched_label:
+            value = _value_of_field_line(line, matched_label)
+            value_lines: list[str] = [value] if value else []
+            i += 1
+            while i < len(lines):
+                next_line = lines[i]
+                ns = next_line.strip()
+                if not ns:
+                    i += 1
+                    continue
+                if ns in ("---", "***", "___"):
+                    i += 1
+                    continue
+                if re.match(r"^\s*(?:\*\*)?[\w\s]+(?:\*\*)?\s*:", next_line) or _HEADING_RE.match(
+                    next_line
+                ):
+                    break
+                if ns.startswith(("- ", "* ", "• ")):
+                    value_lines.append(ns[2:].strip())
+                elif re.match(r"^\d+\.\s+", ns):
+                    value_lines.append(re.sub(r"^\d+\.\s+", "", ns))
+                else:
+                    value_lines.append(ns)
+                i += 1
+            text = " ".join(vl.strip() for vl in value_lines if vl)
+            return _clean_text(text, 500)
+        i += 1
+    return ""
+
+
+def _parse_adr(content: str, source: str) -> DecisionRecord | None:
+    """Parse an ADR file — supports MADR, Nygard, lightweight and bold-line formats."""
+    if _is_decision_placeholder(content):
+        return None
+
     sections = _parse_sections(content)
     if not sections:
         return None
@@ -754,15 +968,13 @@ def _parse_adr(content: str, source: str) -> Optional[DecisionRecord]:
     line_count = content.count("\n") + 1
     source_span = f"1-{line_count}"
 
-    # Title from first H1
+    # Title from first H1 (including headings rewritten by _split_decision_entries)
     title = ""
     for line in content.splitlines():
         stripped = line.strip()
         if stripped.startswith("# "):
             raw = stripped[2:].strip()
-            # Strip leading number prefix (lightweight ADR: "1. Title" or "1 Title")
-            m = _LIGHTWEIGHT_NUM_RE.match("# " + raw)
-            title = m.group(2).strip() if m else raw
+            title = _extract_adr_heading_title(raw)
             break
 
     def _get(*names: str) -> str:
@@ -777,13 +989,11 @@ def _parse_adr(content: str, source: str) -> Optional[DecisionRecord]:
         decision_raw = _get("decision outcome", "decision")
         if not decision_raw:
             decision_raw = _get("resolution")
-        # Extract "Chosen option:" from decision outcome
         chosen_m = re.search(r"[Cc]hosen option:\s*[\"']?([^\"'\n,]+)", decision_raw)
         decision = chosen_m.group(1).strip() if chosen_m else decision_raw
         reason = _get("context and problem statement", "context", "motivation", "background")
         tradeoffs = _get("pros and cons", "consequences", "implications")
         alts_raw = _get("considered options", "options", "alternatives")
-        # MADR status: from `* Status: accepted` bullet
         sm = _MADR_STATUS_RE.search(content)
         status_raw = sm.group(1).strip() if sm else ""
         dm = _MADR_DATE_RE.search(content)
@@ -794,11 +1004,38 @@ def _parse_adr(content: str, source: str) -> Optional[DecisionRecord]:
         tradeoffs = _get("consequences", "implications", "tradeoffs", "trade-offs")
         status_raw = _get("status")
         alts_raw = _get("alternatives", "options considered", "alternatives considered", "options")
-        # Lightweight ADR: bare `Date:` line
         dm2 = _LIGHTWEIGHT_DATE_RE.search(content)
         date = dm2.group(1) if dm2 else None
 
+    # Fallback: many ADR logs use bold lines (**Decision**: ...) instead of headings.
+    if not decision:
+        decision = _extract_bold_field(content, ["Decision", "Resolution"])
+    if not reason:
+        reason = _extract_bold_field(content, ["Why", "Context", "Rationale", "Background"])
+    if not tradeoffs:
+        tradeoffs = _extract_bold_field(
+            content,
+            ["Consequence", "Consequences", "Tradeoffs", "Trade-offs", "Implications"],
+        )
+    if not alts_raw:
+        alts_raw = _extract_bold_field(
+            content,
+            ["Alternatives considered", "Alternatives", "Options", "Options considered"],
+        )
+    if not status_raw:
+        status_raw = _extract_bold_field(content, ["Status"])
+    if not date:
+        date_raw = _extract_bold_field(content, ["Date"])
+        if date_raw:
+            dm = re.search(r"\d{4}-\d{2}-\d{2}", date_raw)
+            if dm:
+                date = dm.group(0)
+
     alternatives = [b for b in _extract_bullets(alts_raw, max_items=10) if len(b) > 5]
+    if not alternatives and alts_raw:
+        # Some docs list alternatives in prose separated by em/en dashes or commas.
+        parts = re.split(r"\s*[—–-]\s*|\s*,\s*", alts_raw)
+        alternatives = [p.strip() for p in parts if len(p.strip()) > 5 and p.strip() != alts_raw]
 
     # Determine status
     status = "decided"
@@ -811,8 +1048,20 @@ def _parse_adr(content: str, source: str) -> Optional[DecisionRecord]:
 
     if not title and not decision:
         return None
+    if _is_decision_placeholder(decision) or _is_decision_placeholder(title):
+        return None
 
-    confidence = ConfidenceLevel.HIGH if decision else ConfidenceLevel.MEDIUM
+    # Calibrate confidence based on completeness of required ADR fields.
+    filled = sum(bool(x) for x in [decision, reason, tradeoffs or alternatives])
+    has_status_or_date = bool(status_raw) or bool(date)
+    if filled >= 3 and has_status_or_date:
+        confidence = ConfidenceLevel.HIGH
+    elif decision and (reason or tradeoffs or alternatives):
+        confidence = ConfidenceLevel.MEDIUM
+    elif decision:
+        confidence = ConfidenceLevel.LOW
+    else:
+        return None
 
     return DecisionRecord(
         title=title or _first_sentence(decision),
@@ -834,15 +1083,16 @@ def _parse_adr(content: str, source: str) -> Optional[DecisionRecord]:
 # ---------------------------------------------------------------------------
 
 
-def _extract_pyproject_description(content: str) -> Optional[str]:
+def _extract_pyproject_description(content: str) -> str | None:
     """Extract the [project] description from pyproject.toml content."""
     m = re.search(r'description\s*=\s*["\']([^"\']{10,400})["\']', content)
     return m.group(1).strip() if m else None
 
 
-def _extract_package_json_description(content: str) -> Optional[str]:
+def _extract_package_json_description(content: str) -> str | None:
     """Extract the 'description' key from package.json / composer.json content."""
     import json as _json
+
     try:
         data = _json.loads(content)
         desc = data.get("description", "")
@@ -862,7 +1112,7 @@ def summarize_content(content: str, max_chars: int = 3000) -> str:
         return content
 
     lines = content.splitlines()
-    heading_indices = [i for i, l in enumerate(lines) if _HEADING_RE.match(l)]
+    heading_indices = [i for i, line in enumerate(lines) if _HEADING_RE.match(line)]
 
     if not heading_indices:
         # No headings: truncate at paragraph boundary
@@ -897,7 +1147,7 @@ def summarize_content(content: str, max_chars: int = 3000) -> str:
 
         para_text = "\n".join(para_lines).strip()
         if para_text:
-            truncated = para_text[:min(400, budget)]
+            truncated = para_text[: min(400, budget)]
             if len(para_text) > 400:
                 truncated = truncated.rsplit(" ", 1)[0] + " …"
             parts.append(truncated)

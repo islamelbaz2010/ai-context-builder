@@ -3,31 +3,36 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-import pytest
-
-from ai_context_builder.application.detectors.doc_detector import DocumentationDetector
 from ai_context_builder.application.generators.company_index_generator import CompanyIndexGenerator
-from ai_context_builder.application.generators.cross_project_map_generator import CrossProjectMapGenerator
-from ai_context_builder.application.generators.decision_history_generator import DecisionHistoryGenerator
+from ai_context_builder.application.generators.cross_project_map_generator import (
+    CrossProjectMapGenerator,
+)
+from ai_context_builder.application.generators.decision_history_generator import (
+    DecisionHistoryGenerator,
+)
 from ai_context_builder.application.generators.domain_model_generator import DomainModelGenerator
-from ai_context_builder.application.generators.evidence_index_generator import EvidenceIndexGenerator
-from ai_context_builder.application.generators.knowledge_summary_generator import KnowledgeSummaryGenerator
+from ai_context_builder.application.generators.evidence_index_generator import (
+    EvidenceIndexGenerator,
+)
+from ai_context_builder.application.generators.knowledge_summary_generator import (
+    KnowledgeSummaryGenerator,
+)
 from ai_context_builder.application.generators.manifest_generator import ManifestGenerator
-from ai_context_builder.application.generators.top_knowledge_sources_generator import TopKnowledgeSourcesGenerator
-from ai_context_builder.application.knowledge.extractor import KnowledgeExtractor
+from ai_context_builder.application.generators.top_knowledge_sources_generator import (
+    TopKnowledgeSourcesGenerator,
+)
 from ai_context_builder.domain.entities import (
     ConfidenceLevel,
     DecisionRecord,
     Dependency,
     DependencySet,
-    DocumentCategory,
     Documentation,
+    DocumentCategory,
     DomainConcept,
     Evidence,
-    FileInfo,
     Framework,
     GitInfo,
     KnowledgeContext,
@@ -35,9 +40,9 @@ from ai_context_builder.domain.entities import (
     Language,
     PackageManager,
     Project,
+    RepoType,
     TechStack,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -470,7 +475,7 @@ class TestEvidenceIndexGenerator:
 class TestCrossProjectMapGenerator:
     def setup_method(self) -> None:
         self.gen = CrossProjectMapGenerator()
-        self.now = datetime.now(tz=timezone.utc)
+        self.now = datetime.now(tz=UTC)
 
     def test_empty_projects(self) -> None:
         output = self.gen.generate([], "/root", self.now)
@@ -542,7 +547,7 @@ class TestCrossProjectMapGenerator:
 class TestCompanyIndexGeneratorV2:
     def setup_method(self) -> None:
         self.gen = CompanyIndexGenerator()
-        self.now = datetime.now(tz=timezone.utc)
+        self.now = datetime.now(tz=UTC)
 
     def test_portfolio_overview_section(self, tmp_path: Path) -> None:
         proj = _make_project(tmp_path)
@@ -598,45 +603,47 @@ class TestManifestGeneratorV2:
     def setup_method(self) -> None:
         self.gen = ManifestGenerator()
 
-    def test_includes_knowledge_section(self, tmp_path: Path) -> None:
+    def test_includes_package_spec_and_schema_version(self, tmp_path: Path) -> None:
         proj = _make_project(tmp_path)
         output = self.gen.generate(proj)
         data = json.loads(output)
-        assert "knowledge" in data
-        assert "confidence" in data["knowledge"]
+        assert data["package_spec"] == "1.0"
+        assert data["schema_version"] == "1.0"
 
-    def test_knowledge_fields_accurate(self, tmp_path: Path) -> None:
+    def test_includes_repo_type_and_evidence(self, tmp_path: Path) -> None:
         proj = _make_project(tmp_path)
-        proj.knowledge_context = _make_rich_knowledge_context()
+        proj.repo_type = RepoType.PRODUCT_SERVICE
+        proj.repo_type_evidence = "Source files present"
         output = self.gen.generate(proj)
         data = json.loads(output)
-        kn = data["knowledge"]
-        assert kn["has_mission"] is True
-        assert kn["has_vision"] is True
-        assert kn["has_architecture"] is True
-        assert kn["decision_count"] == 2
-        assert kn["domain_concept_count"] == 2
+        assert data["repo_type"] == "product_service"
+        assert data["repo_type_evidence"] == "Source files present"
 
-    def test_documentation_includes_knowledge_doc_count(self, tmp_path: Path) -> None:
+    def test_includes_input_checksum(self, tmp_path: Path) -> None:
         proj = _make_project(tmp_path)
-        proj.documentation.knowledge_docs = [
-            KnowledgeDocument(
-                path=tmp_path / "vision.md",
-                relative_path=Path("vision.md"),
-                category=DocumentCategory.VISION,
-                title="Vision",
-                importance_score=95.0,
-                confidence=ConfidenceLevel.HIGH,
-                word_count=200,
-            )
-        ]
         output = self.gen.generate(proj)
         data = json.loads(output)
-        assert data["documentation"]["knowledge_doc_count"] == 1
-        assert "vision" in data["documentation"]["knowledge_categories"]
+        assert isinstance(data["input_checksum"], str)
+        assert len(data["input_checksum"]) == 32
 
-    def test_schema_version_is_v2(self, tmp_path: Path) -> None:
+    def test_dependencies_are_full_pin_list(self, tmp_path: Path) -> None:
         proj = _make_project(tmp_path)
         output = self.gen.generate(proj)
         data = json.loads(output)
-        assert data["schema_version"] == "2.2"
+        assert len(data["dependencies"]) == 1
+        dep = data["dependencies"][0]
+        assert dep["source_file"] == "requirements.txt"
+        assert any(d["name"] == "fastapi" for d in dep["production"])
+
+    def test_per_file_tokens_recorded(self, tmp_path: Path) -> None:
+        proj = _make_project(tmp_path)
+        package = {
+            "PROJECT_BRIEF.md": "brief content",
+            "SOURCE_INDEX.md": "source content",
+        }
+        output = self.gen.generate(proj, package)
+        data = json.loads(output)
+        tokens = {entry["path"]: entry["tokens"] for entry in data["per_file_tokens"]}
+        assert "PROJECT_BRIEF.md" in tokens
+        assert "SOURCE_INDEX.md" in tokens
+        assert tokens["PROJECT_BRIEF.md"] > 0

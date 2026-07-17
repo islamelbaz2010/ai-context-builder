@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
-
 from ai_context_builder.application.orchestrator import Orchestrator
 from ai_context_builder.config.settings import Settings
 

@@ -49,7 +49,9 @@ class DecisionHistoryGenerator:
         decided = [d for d in decisions if d.status in ("decided", "accepted")]
         proposed = [d for d in decisions if d.status == "proposed"]
         rejected = [d for d in decisions if d.status == "rejected"]
-        other = [d for d in decisions if d.status not in ("decided", "accepted", "proposed", "rejected")]
+        other = [
+            d for d in decisions if d.status not in ("decided", "accepted", "proposed", "rejected")
+        ]
 
         lines += [
             f"**Total decisions:** {len(decisions)}  ",

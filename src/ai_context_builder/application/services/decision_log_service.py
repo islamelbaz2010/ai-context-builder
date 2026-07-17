@@ -6,7 +6,7 @@ Thin wrapper over ``CoreRecordStore`` for ``DL-*`` records.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from ...domain.eunoia_entities import Decision, RecordStatus
 from ...domain.identity import IdentityAllocator
@@ -26,8 +26,8 @@ class DecisionLogService:
         title: str,
         decision_text: str,
         trust_domain: str = "public",
-        evidence_ids: Optional[list[str]] = None,
-        alternatives: Optional[list[str]] = None,
+        evidence_ids: list[str] | None = None,
+        alternatives: list[str] | None = None,
         reason: str = "",
         tradeoffs: str = "",
         body: str = "",
@@ -63,7 +63,7 @@ class DecisionLogService:
         )
         return decision, path, result
 
-    def get(self, record_id: str) -> Optional[tuple[dict[str, Any], str]]:
+    def get(self, record_id: str) -> tuple[dict[str, Any], str] | None:
         """Return ``(frontmatter, body)`` for a decision record, or ``None``."""
         path = self._store.find_by_id(record_id)
         if path is None:

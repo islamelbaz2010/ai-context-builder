@@ -10,6 +10,7 @@ so ``eunoia_context_engine.X`` resolves to ``ai_context_builder.X`` for any
 top-level attribute.  For sub-package imports use ``ai_context_builder.*``
 directly.
 """
+
 from __future__ import annotations
 
 import ai_context_builder

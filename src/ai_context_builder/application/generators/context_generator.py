@@ -6,7 +6,6 @@ from ...domain.entities import Project
 from .summary_generator import SummaryGenerator
 from .tech_stack_generator import TechStackGenerator
 
-
 _SECTION_SEP = "\n\n---\n\n"
 
 # Files whose content is most useful to embed directly in AI_CONTEXT
@@ -115,7 +114,7 @@ class ContextGenerator:
         if ts.primary_language:
             rows.append(f"| Primary Language | {ts.primary_language.value} |")
         if ts.languages:
-            rows.append(f"| All Languages | {', '.join(l.value for l in ts.languages)} |")
+            rows.append(f"| All Languages | {', '.join(lang.value for lang in ts.languages)} |")
         if ts.frameworks:
             rows.append(f"| Frameworks | {', '.join(f.value for f in ts.frameworks)} |")
         if ts.package_managers:
@@ -203,9 +202,8 @@ class ContextGenerator:
 
     def _structure_section(self, p: Project) -> str:
         # Build a compact top-level view (depth 2)
-        from pathlib import Path
         root = p.root_path
-        lines = ["## Directory Structure", "", f"```", f"{root.name}/"]
+        lines = ["## Directory Structure", "", "```", f"{root.name}/"]
         try:
             top_level = sorted(root.iterdir(), key=lambda e: (e.is_file(), e.name))
             for entry in top_level[:30]:
@@ -266,7 +264,8 @@ class ContextGenerator:
         v2_files = (
             ", `KNOWLEDGE_SUMMARY.md`, `TOP_KNOWLEDGE_SOURCES.md`, "
             "`DECISION_HISTORY.md`, `DOMAIN_MODEL.md`, `EVIDENCE_INDEX.md`"
-            if has_knowledge else ""
+            if has_knowledge
+            else ""
         )
         return (
             f"---\n\n"

@@ -56,7 +56,4 @@ class TrustFilter:
         Each record must expose a ``trust_domain`` attribute (str).
         Records missing the attribute are treated as ``public``.
         """
-        return [
-            r for r in records
-            if self.is_accessible(getattr(r, "trust_domain", "public"))
-        ]
+        return [r for r in records if self.is_accessible(getattr(r, "trust_domain", "public"))]

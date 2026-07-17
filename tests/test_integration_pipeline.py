@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
 from ai_context_builder.application.services.canonical_service import (
     CanonicalObjectService,
 )

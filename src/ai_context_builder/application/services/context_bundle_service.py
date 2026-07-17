@@ -8,6 +8,7 @@ records produced in a session and persists it as ``contexts/CTX-*.json``
 from __future__ import annotations
 
 import json
+import logging
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,8 @@ from ...domain.eunoia_entities import ContextBundle
 from ...domain.identity import IdentityAllocator
 from ...domain.trust import TrustDomain, TrustFilter
 from ...infrastructure.core_store import CoreRecordStore, ValidationGate
+
+logger = logging.getLogger(__name__)
 
 
 class ContextBundleService:
@@ -114,7 +117,8 @@ class ContextBundleService:
                 continue
             try:
                 fm, _ = self._store.read(path)
-            except Exception:
+            except Exception as exc:
+                logger.warning("Cannot read proposal %s for context bundle: %s", path, exc)
                 continue
 
             record_domain = str(fm.get("trust_domain", "public"))

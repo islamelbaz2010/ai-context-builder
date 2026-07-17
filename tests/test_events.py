@@ -7,11 +7,9 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-
-from ai_context_builder.domain.events import EventLogger
 from ai_context_builder.domain.eunoia_entities import EventSeverity, EventType
+from ai_context_builder.domain.events import EventLogger
 from ai_context_builder.domain.identity import IdentityAllocator
-
 
 # ---------------------------------------------------------------------------
 # Fixtures

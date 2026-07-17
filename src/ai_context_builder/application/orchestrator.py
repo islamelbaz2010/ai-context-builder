@@ -24,23 +24,13 @@ from ..infrastructure.filesystem import FileSystemReader
 from ..infrastructure.git_reader import GitReader
 from .detectors.doc_detector import DocumentationDetector
 from .detectors.language_detector import LanguageDetector
-from .generators.claude_project_ready_generator import ClaudeProjectReadyGenerator
-from .generators.company_index_generator import CompanyIndexGenerator
-from .generators.context_generator import ContextGenerator
-from .generators.cross_project_map_generator import CrossProjectMapGenerator
-from .generators.decision_history_generator import DecisionHistoryGenerator
-from .generators.dependencies_generator import DependenciesGenerator
-from .generators.domain_model_generator import DomainModelGenerator
-from .generators.evidence_index_generator import EvidenceIndexGenerator
-from .generators.file_tree_generator import FileTreeGenerator
-from .generators.important_files_generator import ImportantFilesGenerator
-from .generators.knowledge_summary_generator import KnowledgeSummaryGenerator
+from .generators.decisions_generator import DecisionsGenerator
 from .generators.manifest_generator import ManifestGenerator
-from .generators.summary_generator import SummaryGenerator
-from .generators.tech_stack_generator import TechStackGenerator
-from .generators.top_knowledge_sources_generator import TopKnowledgeSourcesGenerator
+from .generators.portfolio_brief_generator import PortfolioBriefGenerator
+from .generators.project_brief_generator import ProjectBriefGenerator
+from .generators.source_index_generator import SourceIndexGenerator
+from .generators.system_map_generator import SystemMapGenerator
 from .scanner import ProjectScanner
-from .services.cross_project_relationship_bridge import CrossProjectRelationshipBridge
 from .services.evidence_bridge import EvidenceBridge
 from .services.registry_service import RegistryService
 
@@ -69,26 +59,13 @@ class Orchestrator:
             doc_detector=self._doc_detector,
         )
 
-        # V1 Generators
-        self._ctx_gen = ContextGenerator()
-        self._summary_gen = SummaryGenerator()
-        self._tree_gen = FileTreeGenerator(settings.scan)
-        self._important_gen = ImportantFilesGenerator()
-        self._deps_gen = DependenciesGenerator()
-        self._stack_gen = TechStackGenerator()
+        # AI Package generators (08_FINAL_AI_PACKAGE_SPECIFICATION.md)
+        self._project_brief_gen = ProjectBriefGenerator()
+        self._source_index_gen = SourceIndexGenerator(settings.scan)
+        self._system_map_gen = SystemMapGenerator(settings.scan)
+        self._decisions_gen = DecisionsGenerator()
         self._manifest_gen = ManifestGenerator()
-        self._company_gen = CompanyIndexGenerator()
-
-        # V2 Knowledge Generators
-        self._top_knowledge_gen = TopKnowledgeSourcesGenerator()
-        self._knowledge_summary_gen = KnowledgeSummaryGenerator()
-        self._decision_history_gen = DecisionHistoryGenerator()
-        self._domain_model_gen = DomainModelGenerator()
-        self._evidence_gen = EvidenceIndexGenerator()
-        self._cross_project_gen = CrossProjectMapGenerator()
-
-        # Claude Projects export generator
-        self._claude_ready_gen = ClaudeProjectReadyGenerator()
+        self._portfolio_brief_gen = PortfolioBriefGenerator()
 
     # ------------------------------------------------------------------
     # Public API
@@ -176,7 +153,10 @@ class Orchestrator:
                     out = self._generate_output(project, output_dir)
                     results.append(out)
 
-                    state.completed_projects.append(str(path))
+                    if out.success:
+                        state.completed_projects.append(str(path))
+                    else:
+                        state.failed_projects.append(str(path))
                     self._save_state(state, output_dir)
 
                     if on_project_done:
@@ -197,33 +177,17 @@ class Orchestrator:
                     if on_project_done:
                         on_project_done(name, False)
 
-        # Company index
+        # Portfolio brief (single workspace summary)
         successful_projects: list[Project] = []
         for future in future_map:
             try:
                 successful_projects.append(future.result())
-            except Exception:
-                pass
+            except Exception as exc:
+                path = future_map[future]
+                logger.warning("Project scan failed for %s and was recorded: %s", path, exc)
 
-        if self._settings.output.generate_company_index and successful_projects:
-            self._write_company_index(successful_projects, scan_root, output_dir)
-
-        # Claude Projects export
-        if self._settings.output.generate_claude_project_ready and successful_projects:
-            self._write_claude_project_ready(successful_projects, scan_root, output_dir)
-
-        # B-04: emit cross-project relationship proposals (REL-*) when a workspace exists.
-        if self._registry_service is not None and successful_projects:
-            bridge = CrossProjectRelationshipBridge(self._registry_service, self._settings)
-            rel_result = bridge.emit(successful_projects)
-            if rel_result.relationship_ids:
-                logger.info(
-                    "Emitted %d cross-project relationship proposal(s)",
-                    len(rel_result.relationship_ids),
-                )
-            if rel_result.errors:
-                for err in rel_result.errors:
-                    logger.debug("Relationship proposal error: %s", err)
+        if len(successful_projects) > 1:
+            self._write_portfolio_brief(successful_projects, scan_root, output_dir)
 
         return results
 
@@ -238,50 +202,34 @@ class Orchestrator:
 
         out = GeneratedOutput(project_name=project.name, output_dir=out_dir)
 
-        # Apply session trust domain to all records that carry one.  Records
-        # without an explicit trust_domain are treated as public by TrustFilter.
+        # Apply session trust domain to all records that carry one.
         self._apply_trust_filter(project)
 
-        kn = self._settings.knowledge
-        manifest_content = self._manifest_gen.generate(project)
+        # Generate the AI Package context-bearing files first, then MANIFEST,
+        # so the manifest can record final per-file token counts.
+        package_files: dict[str, str] = {}
+
+        package_files["PROJECT_BRIEF.md"] = self._project_brief_gen.generate(project)
+        package_files["SOURCE_INDEX.md"] = self._source_index_gen.generate(project)
+
+        system_map = self._system_map_gen.generate(project)
+        if system_map:
+            package_files["SYSTEM_MAP.md"] = system_map
+
+        if project.knowledge_context.decisions:
+            package_files["DECISIONS.md"] = self._decisions_gen.generate(project)
+
+        manifest_content = self._manifest_gen.generate(project, package_files)
         manifest_data = json.loads(manifest_content)
         manifest_data["trust_domain"] = self._settings.workspace.trust_domain
         if archive_dir is not None:
             manifest_data["supersedes"] = str(archive_dir.relative_to(ai_ready_dir))
             manifest_data["superseded_at"] = datetime.now(tz=UTC).isoformat()
-        manifest_content = json.dumps(manifest_data, indent=2, ensure_ascii=False, default=str)
+        package_files["MANIFEST.json"] = json.dumps(
+            manifest_data, indent=2, ensure_ascii=False, default=str
+        )
 
-        writes = [
-            ("AI_CONTEXT.md", self._ctx_gen.generate(project)),
-            ("PROJECT_SUMMARY.md", self._summary_gen.generate(project)),
-            ("FILE_TREE.md", self._tree_gen.generate(project.root_path)),
-            (
-                "IMPORTANT_FILES.md",
-                self._important_gen.generate(project, self._settings.output.max_content_files),
-            ),
-            ("DEPENDENCIES.md", self._deps_gen.generate(project)),
-            ("TECH_STACK.md", self._stack_gen.generate(project)),
-            ("MANIFEST.json", manifest_content),
-        ]
-
-        # V2 knowledge outputs (each individually gated by config)
-        if kn.enabled:
-            if kn.generate_top_knowledge_sources:
-                writes.append(
-                    ("TOP_KNOWLEDGE_SOURCES.md", self._top_knowledge_gen.generate(project))
-                )
-            if kn.generate_knowledge_summary:
-                writes.append(
-                    ("KNOWLEDGE_SUMMARY.md", self._knowledge_summary_gen.generate(project))
-                )
-            if kn.generate_decision_history:
-                writes.append(("DECISION_HISTORY.md", self._decision_history_gen.generate(project)))
-            if kn.generate_domain_model:
-                writes.append(("DOMAIN_MODEL.md", self._domain_model_gen.generate(project)))
-            if kn.generate_evidence_index:
-                writes.append(("EVIDENCE_INDEX.md", self._evidence_gen.generate(project)))
-
-        for filename, content in writes:
+        for filename, content in package_files.items():
             try:
                 file_path = out_dir / filename
                 file_path.write_text(content, encoding="utf-8")
@@ -291,7 +239,9 @@ class Orchestrator:
                 logger.error("Failed writing %s for %s: %s", filename, project.name, exc)
                 out.errors.append(f"{filename}: {exc}")
 
-        # Create context.zip
+        # The AI Package itself does not include a ZIP, but the config may
+        # request a distribution wrapper. The wrapper is outside the package
+        # contract and is only created here for backwards tooling.
         if self._settings.output.generate_zip:
             try:
                 zip_path = ai_ready_dir / f"{project.name}_context.zip"
@@ -300,6 +250,9 @@ class Orchestrator:
             except Exception as exc:
                 logger.error("Failed creating zip for %s: %s", project.name, exc)
                 out.errors.append(f"zip: {exc}")
+
+        if project.errors:
+            out.errors.extend(project.errors)
 
         out.success = len(out.errors) == 0
         return out
@@ -354,7 +307,7 @@ class Orchestrator:
                 version = max(nums) + 1
         return archive_root / f"v{version}"
 
-    def _write_company_index(
+    def _write_portfolio_brief(
         self,
         projects: list[Project],
         scan_root: Path,
@@ -362,37 +315,12 @@ class Orchestrator:
     ) -> None:
         now = datetime.now(tz=UTC)
         try:
-            content = self._company_gen.generate(projects, str(scan_root), now)
-            index_path = output_dir / "COMPANY_INDEX.md"
+            content = self._portfolio_brief_gen.generate(projects, str(scan_root), now)
+            index_path = output_dir / "PORTFOLIO_BRIEF.md"
             index_path.write_text(content, encoding="utf-8")
             logger.info("Wrote %s", index_path)
         except Exception as exc:
-            logger.error("Failed writing COMPANY_INDEX.md: %s", exc)
-
-        # V2: Cross-project map
-        if self._settings.knowledge.enabled and self._settings.knowledge.generate_cross_project_map:
-            try:
-                cross_content = self._cross_project_gen.generate(projects, str(scan_root), now)
-                cross_path = output_dir / "CROSS_PROJECT_MAP.md"
-                cross_path.write_text(cross_content, encoding="utf-8")
-                logger.info("Wrote %s", cross_path)
-            except Exception as exc:
-                logger.error("Failed writing CROSS_PROJECT_MAP.md: %s", exc)
-
-    def _write_claude_project_ready(
-        self,
-        projects: list[Project],
-        scan_root: Path,
-        output_dir: Path,
-    ) -> None:
-        """Write the CLAUDE_PROJECT_READY export next to AI_READY."""
-        claude_dir = output_dir.parent / self._settings.output.claude_project_ready_directory
-        try:
-            generated = self._claude_ready_gen.generate_all(projects, scan_root, claude_dir)
-            for name in generated:
-                logger.info("Wrote %s", claude_dir / name)
-        except Exception as exc:
-            logger.error("Failed writing CLAUDE_PROJECT_READY export: %s", exc)
+            logger.error("Failed writing PORTFOLIO_BRIEF.md: %s", exc)
 
     # ------------------------------------------------------------------
     # Resume state
@@ -449,33 +377,20 @@ class Orchestrator:
             logger.debug("Could not save state: %s", exc)
 
     def _is_project_output_valid(self, project_path: Path, output_dir: Path) -> bool:
-        """Return True only when all expected output files already exist."""
+        """Return True only when the AI Package output already exists."""
         project_out = output_dir / project_path.name
 
-        # V1 core files always required
         required = [
-            "AI_CONTEXT.md",
-            "PROJECT_SUMMARY.md",
-            "FILE_TREE.md",
-            "IMPORTANT_FILES.md",
-            "DEPENDENCIES.md",
-            "TECH_STACK.md",
+            "PROJECT_BRIEF.md",
+            "SOURCE_INDEX.md",
             "MANIFEST.json",
         ]
 
-        # V2 knowledge files required when enabled
-        kn = self._settings.knowledge
-        if kn.enabled:
-            if kn.generate_top_knowledge_sources:
-                required.append("TOP_KNOWLEDGE_SOURCES.md")
-            if kn.generate_knowledge_summary:
-                required.append("KNOWLEDGE_SUMMARY.md")
-            if kn.generate_decision_history:
-                required.append("DECISION_HISTORY.md")
-            if kn.generate_domain_model:
-                required.append("DOMAIN_MODEL.md")
-            if kn.generate_evidence_index:
-                required.append("EVIDENCE_INDEX.md")
+        # Conditional files
+        if (project_out / "SYSTEM_MAP.md").exists():
+            required.append("SYSTEM_MAP.md")
+        if (project_out / "DECISIONS.md").exists():
+            required.append("DECISIONS.md")
 
         for filename in required:
             if not (project_out / filename).exists():

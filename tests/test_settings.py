@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from ai_context_builder.config.settings import Settings
 
 
@@ -15,21 +14,21 @@ class TestSettingsMigration:
         config.write_text(
             'version: "2.2"\n'
             "output:\n"
-            "  directory: \"./AI_READY\"\n"
+            '  directory: "./AI_READY"\n'
             "  generate_zip: true\n"
             "  generate_company_index: true\n"
             "  max_file_size_kb: 500\n"
             "  max_content_files: 30\n"
             "  include_file_contents: true\n"
             "  generate_claude_project_ready: true\n"
-            "  claude_project_ready_directory: \"./CLAUDE_PROJECT_READY\"\n"
+            '  claude_project_ready_directory: "./CLAUDE_PROJECT_READY"\n'
             "scan:\n"
             "  parallel_workers: 4\n"
             "  resume: true\n"
             "  max_project_depth: 5\n"
             "logging:\n"
-            "  level: \"INFO\"\n"
-            "  file: \"./ai_context_builder.log\"\n"
+            '  level: "INFO"\n'
+            '  file: "./ai_context_builder.log"\n'
             "  rich_logging: true\n"
             "  json_logging: false\n"
             "knowledge:\n"
@@ -51,7 +50,9 @@ class TestSettingsMigration:
         assert settings.logging.json_logging is False
         assert settings.knowledge.enabled is True
 
-    def test_old_config_migrated_in_memory(self, tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    def test_old_config_migrated_in_memory(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture
+    ) -> None:
         config = tmp_path / "ai_context_config.yaml"
         config.write_text('version: "1.0"\n')
 
@@ -65,11 +66,7 @@ class TestSettingsMigration:
 
     def test_missing_options_are_injected(self, tmp_path: Path) -> None:
         config = tmp_path / "ai_context_config.yaml"
-        config.write_text(
-            'version: "1.0"\n'
-            "output:\n"
-            "  directory: \"./AI_READY\"\n"
-        )
+        config.write_text('version: "1.0"\n' "output:\n" '  directory: "./AI_READY"\n')
 
         settings = Settings.load(config)
         assert settings.output.generate_zip is True
@@ -83,11 +80,7 @@ class TestSettingsMigration:
 
     def test_missing_output_section_gets_full_defaults(self, tmp_path: Path) -> None:
         config = tmp_path / "ai_context_config.yaml"
-        config.write_text(
-            'version: "1.0"\n'
-            "scan:\n"
-            "  parallel_workers: 2\n"
-        )
+        config.write_text('version: "1.0"\n' "scan:\n" "  parallel_workers: 2\n")
 
         settings = Settings.load(config)
         assert settings.output.directory == "./AI_READY"
@@ -100,7 +93,7 @@ class TestSettingsMigration:
         config.write_text(
             'version: "1.0"\n'
             "output:\n"
-            "  directory: \"./CUSTOM_OUTPUT\"\n"
+            '  directory: "./CUSTOM_OUTPUT"\n'
             "  generate_claude_project_ready: false\n"
             "  max_content_files: 15\n"
         )
@@ -126,7 +119,9 @@ class TestSettingsMigration:
         assert settings.output.generate_claude_project_ready is True
         assert settings.output.claude_project_ready_directory == "./CLAUDE_PROJECT_READY"
 
-    def test_old_config_warning_logged(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    def test_old_config_warning_logged(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
         config = tmp_path / "ai_context_config.yaml"
         config.write_text('version: "1.0"\n')
 
@@ -200,3 +195,30 @@ class TestWorkspaceConfig:
         assert settings.workspace.trust_domain == "public"
         assert settings.workspace.eunoia_root == ".eunoia"
         assert settings.workspace.authority_tier == "operational"
+
+
+class TestConfigSchemaLoading:
+    """Regression tests for P0-1 config schema packaging and loading."""
+
+    def test_schema_loaded_from_package_contains_workspace(self) -> None:
+        schema = Settings._load_schema()
+        assert isinstance(schema, dict)
+        assert "workspace" in schema.get("properties", {})
+
+    def test_default_workspace_config_validates(self, tmp_path: Path) -> None:
+        config = tmp_path / "eunoia-config.yaml"
+        settings = Settings()
+        config.write_text(settings.to_yaml())
+
+        loaded = Settings.load(config)
+        assert loaded.workspace.trust_domain == "public"
+        assert loaded.workspace.eunoia_root == ".eunoia"
+
+    def test_unknown_top_level_property_raises_config_error(self, tmp_path: Path) -> None:
+        from ai_context_builder.exceptions import ConfigError
+
+        config = tmp_path / "eunoia-config.yaml"
+        config.write_text('version: "2.2"\nunknown_key: true\n')
+
+        with pytest.raises(ConfigError):
+            Settings.load(config)

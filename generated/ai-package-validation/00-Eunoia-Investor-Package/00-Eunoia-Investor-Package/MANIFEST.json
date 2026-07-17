@@ -1,0 +1,74 @@
+{
+  "package_spec": "1.0",
+  "schema_version": "1.0",
+  "name": "00-Eunoia-Investor-Package",
+  "root_path": "/Users/ahmed/Documents/Projects/00-Eunoia-Investor-Package",
+  "repo_type": "doc_corpus",
+  "repo_type_evidence": "No code files; repository is dominated by markdown/rst documents",
+  "size_profile": "small",
+  "scanned_at": "2026-07-17T03:34:46.906449+00:00",
+  "scan_duration_seconds": 0.369,
+  "input_checksum": "8f8d7a04089e73d4eb3240acdb11092b",
+  "token_measurement": "characters / 4 (rounded up)",
+  "statistics": {
+    "file_count": 90,
+    "total_size_bytes": 940060,
+    "total_size_kb": 918.03,
+    "total_dependencies": 0,
+    "language_counts": {
+      "md": 73,
+      "none": 1,
+      "yaml": 16
+    }
+  },
+  "tech_stack": {
+    "primary_language": "Unknown",
+    "languages": [
+      "Unknown"
+    ],
+    "frameworks": [],
+    "package_managers": [],
+    "testing_frameworks": [],
+    "ci_cd": [],
+    "containerization": [],
+    "cloud_providers": [],
+    "databases": []
+  },
+  "git": {
+    "is_git_repo": true,
+    "current_branch": "phase-2-product-definition",
+    "remote_url": null,
+    "last_commit_hash": "45fb1803",
+    "last_commit_message": "docs(research): add repository knowledge harvest and audit evidence",
+    "last_commit_date": "2026-07-13T03:08:16+00:00",
+    "total_commits": 9,
+    "contributors": [
+      "islamelbaz2010"
+    ],
+    "tags": [
+      "v0.1-foundation",
+      "v0.2-governance-complete"
+    ],
+    "is_dirty": true
+  },
+  "dependencies": [],
+  "per_file_tokens": [
+    {
+      "path": "PROJECT_BRIEF.md",
+      "tokens": 361,
+      "budget": 3000
+    },
+    {
+      "path": "SOURCE_INDEX.md",
+      "tokens": 1173,
+      "budget": 1000
+    },
+    {
+      "path": "DECISIONS.md",
+      "tokens": 17,
+      "budget": 3000
+    }
+  ],
+  "errors": [],
+  "trust_domain": "public"
+}

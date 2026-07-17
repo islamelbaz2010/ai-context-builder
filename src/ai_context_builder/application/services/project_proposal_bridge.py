@@ -115,7 +115,7 @@ class ProjectProposalBridge:
         kc = project.knowledge_context
 
         # Single-value knowledge fields
-        single_fields = [
+        single_fields: list[tuple[str, str, str, list[str]]] = [
             ("mission", "Mission", kc.mission, kc.mission_sources),
             ("vision", "Vision", kc.vision, kc.vision_sources),
             ("business", "Business Overview", kc.business_overview, []),

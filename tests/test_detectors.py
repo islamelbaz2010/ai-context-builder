@@ -5,15 +5,18 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
 from ai_context_builder.application.detectors.dependency_parser import DependencyParser
 from ai_context_builder.application.detectors.doc_detector import DocumentationDetector
 from ai_context_builder.application.detectors.framework_detector import FrameworkDetector
 from ai_context_builder.application.detectors.language_detector import LanguageDetector
 from ai_context_builder.application.detectors.package_manager_detector import PackageManagerDetector
-from ai_context_builder.domain.entities import FileInfo, Framework, Language, PackageManager, TechStack
-
+from ai_context_builder.domain.entities import (
+    FileInfo,
+    Framework,
+    Language,
+    PackageManager,
+    TechStack,
+)
 
 # ---------------------------------------------------------------------------
 # Helpers

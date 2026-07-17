@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ...domain.entities import DependencySet, Project
+from ...domain.entities import Project
 
 
 class DependenciesGenerator:

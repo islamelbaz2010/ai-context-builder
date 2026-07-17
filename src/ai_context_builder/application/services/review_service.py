@@ -6,11 +6,14 @@ ratified records, and recent activity in an EPOS workspace.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
 from ...infrastructure.core_store import CoreRecordStore
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -95,7 +98,8 @@ class ReviewService:
                 record_id = str(fm.get("id", ""))
                 if record_id:
                     ids.append(record_id)
-            except Exception:
+            except Exception as exc:
+                logger.warning("Cannot read %s record %s: %s", record_type, path, exc)
                 continue
         return ids
 

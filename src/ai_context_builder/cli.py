@@ -453,9 +453,9 @@ def _print_summary(
                 console.print(f"  [red]✗[/red] {r.project_name}: {err}")
 
     console.print()
-    company_index = output_dir / "COMPANY_INDEX.md"
-    if company_index.exists():
-        console.print(f"[bold]Company index:[/bold] {company_index}")
+    portfolio_brief = output_dir / "PORTFOLIO_BRIEF.md"
+    if portfolio_brief.exists():
+        console.print(f"[bold]Portfolio brief:[/bold] {portfolio_brief}")
     console.print(f"[bold]AI_READY folder:[/bold] {output_dir}")
 
 

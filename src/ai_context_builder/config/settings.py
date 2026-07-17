@@ -6,18 +6,21 @@ import json
 import logging
 import sys
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, cast
+
+import yaml
+from jsonschema import ValidationError as JSONSchemaValidationError
+from jsonschema import validate as jsonschema_validate
+
+from ..exceptions import ConfigError
 
 
 def _is_test_environment() -> bool:
     """Return True when pytest is running the current process."""
     return "pytest" in sys.modules
 
-import yaml
-from jsonschema import validate as jsonschema_validate, ValidationError as JSONSchemaValidationError
-
-from ..exceptions import ConfigError
 
 logger = logging.getLogger(__name__)
 
@@ -139,9 +142,7 @@ class ScanConfig:
     resume: bool = True
     max_project_depth: int = 5
     ignore_dirs: set[str] = field(default_factory=lambda: set(_DEFAULT_IGNORE_DIRS))
-    semi_hidden_allowed: set[str] = field(
-        default_factory=lambda: set(_SEMI_HIDDEN_ALLOWED)
-    )
+    semi_hidden_allowed: set[str] = field(default_factory=lambda: set(_SEMI_HIDDEN_ALLOWED))
     ignore_file_patterns: list[str] = field(
         default_factory=lambda: list(_DEFAULT_IGNORE_FILE_PATTERNS)
     )
@@ -150,7 +151,7 @@ class ScanConfig:
 @dataclass
 class LogConfig:
     level: str = "INFO"
-    file: Optional[str] = "./ai_context_builder.log"
+    file: str | None = "./ai_context_builder.log"
     rich_logging: bool = True
     json_logging: bool = False
 
@@ -179,31 +180,34 @@ class Settings:
 
     @classmethod
     def _load_schema(cls) -> dict[str, Any]:
-        """Load the JSON schema for configuration validation."""
+        """Load the JSON schema for configuration validation.
+
+        The schema is co-located with this module so it is packaged in the wheel.
+        """
+        schema_path = Path(__file__).with_name("config_schema.json")
+        if not schema_path.exists():
+            raise ConfigError(f"Configuration schema not found: {schema_path}")
         try:
-            schema_path = Path(__file__).parent.parent.parent / "config_schema.json"
-            if schema_path.exists():
-                with open(schema_path, encoding="utf-8") as f:
-                    return json.load(f)
+            with schema_path.open(encoding="utf-8") as f:
+                return cast(dict[str, Any], json.load(f))
         except Exception as exc:
-            logger.debug("Could not load config schema: %s", exc)
-        return {}
+            raise ConfigError(f"Could not load configuration schema: {exc}") from exc
 
     @classmethod
     def _validate_config(cls, data: dict[str, Any]) -> None:
         """Validate config against JSON schema and raise ConfigError on failure."""
         schema = cls._load_schema()
         if not schema:
-            return
-        
+            raise ConfigError("Configuration schema is empty")
+
         try:
             jsonschema_validate(instance=data, schema=schema)
         except JSONSchemaValidationError as exc:
             path_str = " -> ".join(str(p) for p in exc.path) if exc.path else "root"
             raise ConfigError(
                 f"Configuration validation failed at '{path_str}': {exc.message}",
-                context={"path": path_str, "value": str(exc.instance) if exc.instance else "N/A"}
-            )
+                context={"path": path_str, "value": str(exc.instance) if exc.instance else "N/A"},
+            ) from exc
 
     @classmethod
     def _migrate_config(cls, data: dict[str, Any]) -> dict[str, Any]:
@@ -237,7 +241,7 @@ class Settings:
         return data
 
     @classmethod
-    def load(cls, path: Optional[Path] = None) -> "Settings":
+    def load(cls, path: Path | None = None) -> Settings:
         """Load settings from *path*, or return defaults when path is None."""
         if path is None:
             return cls()
@@ -263,15 +267,14 @@ class Settings:
             return cls()
         except yaml.YAMLError as exc:
             raise ConfigError(
-                f"Invalid YAML in config file: {exc}",
-                context={"file": str(path)}
-            )
+                f"Invalid YAML in config file: {exc}", context={"file": str(path)}
+            ) from exc
         except ConfigError:
             # Re-raise ConfigError as-is
             raise
 
     @classmethod
-    def _from_dict(cls, data: dict[str, Any]) -> "Settings":
+    def _from_dict(cls, data: dict[str, Any]) -> Settings:
         settings = cls()
 
         if out := data.get("output"):
@@ -283,7 +286,9 @@ class Settings:
                 max_content_files=out.get("max_content_files", 30),
                 include_file_contents=out.get("include_file_contents", True),
                 generate_claude_project_ready=out.get("generate_claude_project_ready", False),
-                claude_project_ready_directory=out.get("claude_project_ready_directory", "./CLAUDE_PROJECT_READY"),
+                claude_project_ready_directory=out.get(
+                    "claude_project_ready_directory", "./CLAUDE_PROJECT_READY"
+                ),
             )
 
         if scan := data.get("scan"):
@@ -390,12 +395,14 @@ class Settings:
         if self.logging.file:
             if self.logging.json_logging:
                 import json
-                import uuid
-                
+
                 class JSONFormatter(logging.Formatter):
                     def format(self, record: logging.LogRecord) -> str:
+                        timestamp = datetime.fromtimestamp(record.created, tz=UTC).strftime(
+                            "%Y-%m-%dT%H:%M:%S.%fZ"
+                        )
                         log_data = {
-                            "timestamp": self.formatTime(record, "%Y-%m-%dT%H:%M:%S.%fZ"),
+                            "timestamp": timestamp,
                             "level": record.levelname,
                             "logger": record.name,
                             "message": record.getMessage(),
@@ -406,7 +413,7 @@ class Settings:
                         if record.exc_info:
                             log_data["exception"] = self.formatException(record.exc_info)
                         return json.dumps(log_data)
-                
+
                 fh = logging.FileHandler(self.logging.file, encoding="utf-8")
                 fh.setFormatter(JSONFormatter())
             else:

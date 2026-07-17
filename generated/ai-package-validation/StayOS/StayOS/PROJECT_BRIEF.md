@@ -1,0 +1,66 @@
+<!-- tokens: 916 / budget 6000 -->
+
+# Project Brief — StayOS
+
+## Consumption Contract
+
+This AI Package is a curated substitute for uploading the repository. Use the files in this order: PROJECT_BRIEF.md → SYSTEM_MAP.md → DECISIONS.md → SOURCE_INDEX.md → MANIFEST.json. MANIFEST.json is machine-only and never uploaded. Confidence labels: 🟢 High (code-derived or verified), 🟡 Medium (doc-derived, dated), 🔴 Low (inferred). Unknown claims are declared gaps with a source path.
+
+## Identity
+
+- **Name:** StayOS
+- **Type:** Data Content
+- **Purpose:** To build the most trusted, intelligent, and locally-rooted accommodation platform in the MENA region — one that makes finding and booking th
+- **Repo URL:** https://github.com/islamelbaz2010/StayOS.git
+- **Status:** active (last activity 2026-07-13)
+
+## What it does
+
+🟢 To build the most trusted, intelligent, and locally-rooted accommodation platform in the MENA region — one that makes finding and booking the right place as reliable in Cairo as it is in London. — source: PROJECT_VISION.md (2026-07-13)
+
+## How it works
+
+🟢 **Read [`CONTEXT.md`](CONTEXT.md) before this file.** **This document describes the Phase 1 MVP architecture.** It is an engineering design specification, not a build instruction. Phase 1 build is gated behind Phase 0 validation. See [`ROADMAP.md`](ROADMAP.md). Source documents for this file: - [`docs/02_product/PRODUCT_NORMALIZATION_REPORT.md`](docs/02_product/PRODUCT_NORMALIZATION_REPORT.md) - [`docs/02_product/FEATURE_CATALOG.md`](docs/02_product/FEATURE_CATALOG.md) - [`docs/02_product/FLOWS.md`](docs/02_product/FLOWS.md) - [`docs/02_product/ENGINEERING_BACKLOG.md`](docs/02_product/ENGINEERING_BACKLOG.md) - [`MASTER_CONTEXT.md`](MASTER_CONTEXT.md) --- — source: architecture docs / SOURCE_INDEX.md
+
+## Ground Truth
+
+- **Primary language:** Python
+- **Languages:** Python, TypeScript
+- **Frameworks:** FastAPI, Next.js, React
+- **Package managers:** npm, pip, uv
+- **Major dependencies:**
+  - `next` (14.0.4) — source: package.json
+  - `react` (^18.2.0) — source: package.json
+  - `react-dom` (^18.2.0) — source: package.json
+  - `clsx` (^2.0.0) — source: package.json
+  - `tailwind-merge` (^2.0.0) — source: package.json
+  - `fastapi` (>=0.104.0) — source: requirements.txt
+  - `uvicorn` (*) — source: requirements.txt
+  - `sqlalchemy` (*) — source: requirements.txt
+  - `asyncpg` (>=0.29.0) — source: requirements.txt
+  - `alembic` (>=1.13.0) — source: requirements.txt
+  - `pydantic` (>=2.5.0) — source: requirements.txt
+  - `pydantic-settings` (>=2.1.0) — source: requirements.txt
+  - `redis` (>=5.0.0) — source: requirements.txt
+  - `celery` (>=5.3.4) — source: requirements.txt
+  - `httpx` (>=0.25.0) — source: requirements.txt
+  - `uvicornstandard` (*) — source: pyproject.toml
+  - `sqlalchemyasyncio` (*) — source: pyproject.toml
+- **Databases:** Alembic (SQLAlchemy), Django ORM
+- **Containerization:** Docker, Docker Compose
+- **CI/CD:** GitHub Actions
+- **Branch:** `tooling/repository-intelligence`
+
+## Current State
+
+- | Phase | Status | Gate | |-------|--------|------| | Phase -1: Founder Discovery | ✅ Complete | Panel verdict: Conditional Go | | Phase 0: Customer Validation | 🔴 Locked | 10 transactions + 80 interviews | | Phase 1: MVP | ⏳ Pending | Phase 0 gates | | Phase 2: Market Expansion | ⏳ Future | Phase 1 gates | | Phase 3: GCC Entry | ⏳ Future | Phase 2 gates | | Phase 4: AI Platform | ⏳ Future | Phase 3 gates | --- — source: status docs (2026-07-13)
+- **Known risks:**
+  - **Likelihood**: Probability of occurrence (1–5 scale)
+  - 1: Very unlikely (< 10%)
+  - 2: Unlikely (10–30%)
+  - 3: Possible (30–50%)
+  - 4: Likely (50–70%)
+
+## Known Gaps
+
+- No roadmap or priorities documented
